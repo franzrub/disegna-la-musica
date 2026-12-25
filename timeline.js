@@ -55,6 +55,41 @@ export function builder(dur, lang) {
   return api;
 }
 
+/** Linea del tempo dei brani con pochi gesti (Grieg, Can can): SCREENS e SONG sono quelli della cartella del brano.
+ *  Carlotta parla pochissimo: solo il nome del gesto (detto: disegno -> voce) e i cambi di mano (cambi: [[secondo della registrazione, voce]]). */
+export function pochiGesti(detto, cambi) {
+  const PRACTICE_SPEED = 0.75, ORCHESTRA_SPEED = 1;
+  const ALLENA = SCREENS.filter(s => s.allena).map(s => s.id);
+  /** Un gesto: prima con la mano che guida, poi tocca al bambino. */
+  const gesto = (b, id, speed) => { b.play(id, speed, true, detto[SCREENS[id - 1].name]); b.play(id, speed, false, null); };
+  function brano(b, dur, lang, speed) {
+    b.play('song', speed, false, null);
+    const tl = b.done(), seg = tl.segments.at(-1), musica = tl.events.findLast(e => e.kind === 'music');
+    musica.sotto = [];
+    // la frase finisce poco prima che cominci il giro nuovo
+    for (const [inizio, id] of cambi) {
+      const t = seg.musicAt + (inizio - SONG.from) / speed - 0.35 - dur[id];
+      tl.events.push({ t, file: voce(lang, id), kind: 'voice', dur: dur[id] });
+      musica.sotto.push([t - musica.t, t - musica.t + dur[id]]);
+    }
+  }
+  /** kind: 'intro' | 'practice' | 'orchestra' (pagina), 'impara' | 'suona' (video) */
+  function buildTimeline(kind, dur, { form = ALLENA[0], speed, lang = 'it' } = {}) {
+    const b = builder(dur, lang);
+    if (kind === 'practice') gesto(b, form, speed ?? PRACTICE_SPEED);
+    else if (kind === 'orchestra') { brano(b, dur, lang, speed ?? ORCHESTRA_SPEED); b.scene('bravi', 'bravi', { min: 3 }); }
+    else {
+      b.scene('title', 'ciao', { min: 2.4 });
+      if (kind !== 'suona') b.scene('finger', 'dito', { min: 2.4 });
+      if (kind === 'intro') gesto(b, ALLENA[0], PRACTICE_SPEED);
+      else if (kind === 'impara') { for (const id of ALLENA) gesto(b, id, PRACTICE_SPEED); b.scene('bravi', 'bravi', { min: 4 }); }
+      else { brano(b, dur, lang, ORCHESTRA_SPEED); b.scene('bravi', 'bravi', { min: 4 }); }
+    }
+    return b.done();
+  }
+  return { PRACTICE_SPEED, ORCHESTRA_SPEED, ALLENA, buildTimeline };
+}
+
 function intro(b) {
   b.scene('title', 'ciao', { min: 2.4 });
   b.scene('finger', 'dito', { min: 2.4 });
