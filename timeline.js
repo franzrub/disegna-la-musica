@@ -5,8 +5,8 @@ import { voce } from './lingue.js';
 
 export const NARRATION = {
   ciao: 'Ciao, sono Carlotta! Oggi disegniamo la musica.',
-  dito: 'Alza un dito, come una bacchetta magica.',
-  segui: 'Quando la linea si colora, seguila con il dito, in aria.',
+  dito: 'Oggi dirigi tu! Alza un dito, un nastro o una sciarpa, come una bacchetta.',
+  segui: 'Segui in aria la linea che si colora. Se diventa grossa, fai un gesto grande!',
   prova: 'Prova con me: ta, ta, ta, taaa!',
   ancora: 'Ancora una volta!',
   bene: 'Benissimo! Adesso ci alleniamo.',

@@ -8,6 +8,8 @@ const $ = s => document.querySelector(s);
 const canvas = $('#canvas'), ctx = canvas.getContext('2d');
 const home = $('#home'), stage = $('#stage'), tools = $('#tools'), status = $('#status');
 const TRAIL = ['#e2452f', '#1877c9', '#23924a', '#8a3fb5', '#e8780c', '#d63a78'];
+const TRAIL_BRIGHT = ['#ff7561', '#5cb8ff', '#55d683', '#cf9bff', '#ffa53d', '#ff86b6']; // le stesse, accese per il fondo scuro
+const PAPER = '#fbf2dc', PAPER_DARK = '#14203a';
 const TRAIL_LIFE = 1100;
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
@@ -15,6 +17,7 @@ let audio = null, timeline = null;
 let mode = 'intro', form = 1;
 const speeds = { practice: PRACTICE_SPEED, orchestra: ORCHESTRA_SPEED };
 let wanted = null; // la musica che si sta aspettando: solo lei scrive la percentuale
+let classe = false; // modalita' classe: vale solo per questa visita, non si salva
 let startAt = 0, paused = false, run = 0, sources = [], raf = 0;
 const buffers = new Map(), trails = new Map(), done = [];
 
@@ -29,6 +32,8 @@ function setLang(l) {
   for (const e of document.querySelectorAll('[data-a]')) e.setAttribute('aria-label', T[e.dataset.a]);
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === l);
   for (const b of document.querySelectorAll('[data-form]')) b.setAttribute('aria-label', `${T.disegno} ${b.dataset.form}: ${l === 'en' ? NOMI_EN[b.dataset.form - 1] : SCREENS[b.dataset.form - 1].name}`);
+  // le altre due pagine si aprono nella stessa lingua
+  for (const a of document.querySelectorAll('.pagine a')) a.setAttribute('href', `${a.dataset.t}.html?lang=${l}`);
   getDurations = fetch(l === 'it' ? 'narration.json' : `narration-${l}.json`).then(r => { if (!r.ok) throw new Error('voce'); return r.json(); });
   getDurations.catch(() => {});
 }
@@ -113,6 +118,26 @@ function setPaused(p) {
   if (audio) p ? audio.suspend() : audio.resume();
 }
 
+// ---- modalita' classe: fondo scuro e schermo intero, per la lavagna ----
+const root = document.documentElement;
+const inFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+/** Se lo schermo intero non c'e' (iPhone) o viene rifiutato, resta solo il fondo scuro. */
+function fullScreen(on) {
+  if (inFull() === on) return;
+  const f = on ? root.requestFullscreen || root.webkitRequestFullscreen : document.exitFullscreen || document.webkitExitFullscreen;
+  try { f?.call(on ? root : document)?.catch(() => {}); } catch { /* rifiutato */ }
+}
+/** Lo scuro vale solo per il gioco: la home resta chiara. */
+function look() {
+  const dark = classe && !stage.hidden;
+  root.classList.toggle('scuro', dark);
+  $('meta[name=theme-color]').content = dark ? PAPER_DARK : PAPER;
+  $('#btn-classe').setAttribute('aria-pressed', classe);
+}
+function setClasse(on) { classe = on; look(); fullScreen(on); }
+// se lo schermo intero arriva quando ormai non serve piu' (due tocchi veloci), si esce
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (inFull() && (!classe || stage.hidden)) fullScreen(false); });
+
 function resize() {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
@@ -128,7 +153,7 @@ function drawTrails(time) {
       const alpha = 1 - (time - b.at) / TRAIL_LIFE;
       if (alpha <= 0) continue;
       ctx.globalAlpha = alpha * 0.8;
-      ctx.strokeStyle = t.color;
+      ctx.strokeStyle = (classe ? TRAIL_BRIGHT : TRAIL)[t.color];
       ctx.lineWidth = Math.min(w, h) * 0.028 * (0.4 + alpha * 0.6);
       ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
     }
@@ -144,12 +169,12 @@ function frame() {
   if (!canvas.width || !canvas.height) return;
   if (timeline) {
     const t = now();
-    render(ctx, canvas.width, canvas.height, timeline, t);
+    render(ctx, canvas.width, canvas.height, timeline, t, { dark: classe });
     const next = $('#btn-next');
     next.hidden = !(t >= timeline.duration && mode !== 'practice');
     next.textContent = mode === 'intro' ? T.allenati : T.ancora;
   } else {
-    ctx.fillStyle = '#fbf2dc';
+    ctx.fillStyle = classe ? PAPER_DARK : PAPER;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   drawTrails(performance.now());
@@ -161,6 +186,7 @@ function open(m) {
   tools.hidden = m === 'intro';
   $('#forms').hidden = m !== 'practice';
   marks();
+  look();
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(frame);
   start();
@@ -169,6 +195,8 @@ function goHome() {
   run++; stopSound(); timeline = null; wanted = null; setPaused(false);
   cancelAnimationFrame(raf); trails.clear(); done.length = 0;
   stage.hidden = true; home.hidden = false;
+  look();
+  fullScreen(false);
 }
 function marks() {
   for (const b of tools.querySelectorAll('[data-form]')) {
@@ -182,6 +210,7 @@ $('#forms').append(...SCREENS.map(sc => {
   const b = document.createElement('button');
   b.dataset.form = sc.id; b.textContent = sc.id;
   b.style.color = sc.color;
+  b.style.setProperty('--forma', sc.color); // in modalita' classe colora il bordo
   return b;
 }));
 setLang(lang);
@@ -191,7 +220,10 @@ for (const b of home.querySelectorAll('[data-lang]')) b.addEventListener('click'
   try { localStorage.setItem('lingua', lang); } catch { /* navigazione privata */ }
   const u = new URL(location); u.searchParams.delete('lang'); history.replaceState(null, '', u);
 });
-for (const b of home.querySelectorAll('[data-mode]')) b.addEventListener('click', () => open(b.dataset.mode));
+for (const b of home.querySelectorAll('[data-mode]')) b.addEventListener('click', () => {
+  open(b.dataset.mode);
+  if (classe) fullScreen(true); // dentro il tocco: chi era in modalita' classe torna a schermo intero
+});
 tools.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -201,8 +233,21 @@ tools.addEventListener('click', e => {
 $('#btn-home').addEventListener('click', goHome);
 $('#btn-restart').addEventListener('click', start);
 $('#btn-pause').addEventListener('click', () => setPaused(!paused));
+$('#btn-classe').addEventListener('click', () => setClasse(!classe));
 $('#btn-next').addEventListener('click', () => open(mode === 'intro' ? 'practice' : mode));
 document.addEventListener('visibilitychange', () => { if (document.hidden && !stage.hidden) setPaused(true); });
+
+// Tastiera (tastiere delle lavagne e dei computer): spazio = pausa, R = ricomincia, F = modalita' classe
+document.addEventListener('keydown', e => {
+  if (stage.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  // con un pulsante a fuoco lo spazio lo preme gia' il browser: non si fa due volte
+  if (key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); setPaused(!paused); }
+  else if (key === 'r') start();
+  else if (key === 'f') setClasse(!classe);
+});
+// dopo un tocco o un clic il pulsante non tiene il fuoco, cosi' lo spazio resta alla pausa
+stage.addEventListener('click', e => { if (e.detail) e.target.closest('button')?.blur(); });
 
 // Scia del dito o del mouse: nessun giudizio, solo colore
 let colorIndex = 0;
@@ -212,7 +257,7 @@ const point = e => {
 };
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId);
-  trails.set(e.pointerId, { color: TRAIL[colorIndex++ % TRAIL.length], points: [point(e)] });
+  trails.set(e.pointerId, { color: colorIndex++ % TRAIL.length, points: [point(e)] });
 });
 canvas.addEventListener('pointermove', e => trails.get(e.pointerId)?.points.push(point(e)));
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => {

@@ -31,10 +31,10 @@ const slide = (s, x) => [
   U(s + 2, 1, curve([x + 325, 200], [x + 430, 200], [x + 490, 420]).concat(curve([x + 490, 420], [x + 530, 590], [x + 570, 600]))),
   U(s + 3, 3, line(x + 570, 600, x + 710, 600)),
 ];
-// Tre punte e una linea tenuta
-const teeth = (t, y, end) => [
-  ...[0, 1, 2].map(i => { const x = 70 + i * 150; return S(t[i], t[i + 1], [[x, y], [x + 75, y - 170], [x + 150, y]]); }),
-  S(t[3], end, line(520, y, 1530, y)),
+// Il castello: tre merli (ta ta ta), poi giu' sul ponte lungo (taaa). u = larghezza di un merlo
+const castle = (t, x, y, end, { u = 138, h = 175, drop = 130, to = x + 700 } = {}) => [
+  ...[0, 1, 2].map(i => { const a = x + i * u, m = a + u * 0.52; return S(t[i], t[i + 1], [[a, y], [a, y - h], [m, y - h], [m, y], [a + u, y]]); }),
+  S(t[3], end, [[x + 3 * u, y], [x + 3 * u, y + drop], [to, y + drop]]),
 ];
 // Tre lineette staccate che salgono (ta ta ta)
 const dashes = (t, x, y) => [0, 1, 2].map(i => S(t[i], t[i + 1], line(x + i * 130, y - i * 70, x + i * 130 + 60, y - i * 70)));
@@ -63,26 +63,27 @@ const RED = '#e2452f', BLUE = '#1877c9', GREEN = '#23924a', PURPLE = '#8a3fb5', 
 const quarter = b => [o(b, 1), o(b, 2), o(b, 3), o(b + 1)]; // ta ta ta taa
 const A = [...quarter(1), ...quarter(3)], R = quarter(22), C = [...quarter(59), o(61), o(62)];
 const V = [...quarter(18), o(20), o(21)], F = [...quarter(119), ...quarter(121)];
+// wide: spessore massimo della linea, piu' piccolo dove i tratti sono fitti
 // show: da quando lo schermo compare nel brano; from/to: il pezzo di registrazione usato per allenarsi
 const screen = (name, bars, color, strokes, extra = {}) => ({ name, bars, color, strokes, ...extra });
 
 export const SCREENS = [
-  screen('Inizio', [1, 5], RED, [...teeth(A.slice(0, 4), 270, RELEASES.mib), ...teeth(A.slice(4, 8), 640, RELEASES.re)], { show: 0, from: 0.45, to: 7.95 }),
-  screen('Saltelli', [6, 9], BLUE, [...hops(41, 40, 660, 12), ...hops(45, 450, 460, 8), ...hops(49, 880, 260, 8)], { show: 7.9, from: o(6), to: o(10) - 0.03 }),
+  screen('Il castello', [1, 5], PURPLE, [...castle(A.slice(0, 4), 50, 270, RELEASES.mib), ...castle(A.slice(4, 8), 850, 560, RELEASES.re)], { show: 0, from: 0.45, to: 7.95, wide: 1.1 }),
+  screen('Saltelli', [6, 9], PINK, [...hops(41, 40, 660, 12), ...hops(45, 450, 460, 8), ...hops(49, 880, 260, 8)], { show: 7.9, from: o(6), to: o(10) - 0.03 }),
   screen('Ancora saltelli', [10, 13], GREEN, [...hops(57, 40, 450, 12), ...hops(61, 450, 680, 8), ...hops(65, 880, 230, 6)], { show: o(10) - 0.05 }),
-  screen('Scivoli', [14, 17], PURPLE, [...slide(73, 70), ...slide(81, 840)], { show: o(14) - 0.05 }),
+  screen('Scivoli', [14, 17], TEAL, [...slide(73, 70), ...slide(81, 840)], { show: o(14) - 0.05 }),
   screen('Le cime', [18, 21], ORANGE, [
     ...[0, 1, 2].map(i => { const x = 60 + i * 110, y = 700 - i * 90; return S(V[i], V[i + 1], [[x, y], [x, y - 90], [x + 110, y - 90]]); }),
     S(V[3], V[4], [[390, 430], [520, 100], [640, 430]]),
     S(V[4], V[5], [[640, 430], [770, 100], [890, 430]]),
     S(V[5], RELEASES.sol, [...curve([890, 430], [920, 660], [1050, 660]), [1300, 660], ...curve([1300, 660], [1500, 660], [1520, 430])]),
   ], { show: V[0] - 0.3 }),
-  screen('Di nuovo il tema', [22, 24], RED, teeth(R, 480, RELEASES.fa), { show: RELEASES.sol }),
-  screen('Passaparola', [25, 28], BLUE, three(25, [240, 410, 590], 70), { show: RELEASES.fa + 0.03 }),
-  screen('Ancora passaparola', [29, 32], TEAL, three(29, [240, 410, 590], 70), { show: o(29) - 0.25 }),
+  screen('Di nuovo il castello', [22, 24], PURPLE, castle(R, 60, 400, RELEASES.fa, { u: 190, h: 220, drop: 170, to: 1540 }), { show: RELEASES.sol, wide: 1.3 }),
+  screen('Passaparola', [25, 28], BLUE, three(25, [240, 410, 590], 70), { show: RELEASES.fa + 0.03, wide: 1.15 }),
+  screen('Ancora passaparola', [29, 32], TEAL, three(29, [240, 410, 590], 70), { show: o(29) - 0.25, wide: 1.15 }),
   screen('Sempre più in alto', [33, 37], GREEN, [
     ...motif(33, 60, 640, 30, o(35), { w: 95, land: 170 }), ...motif(35, 560, 450, 30, o(37), { w: 95, land: 170 }), ...motif(37, 1060, 260, 30, o(38, 1), { w: 95, land: 170 }),
-  ], { show: o(33) - 0.25 }),
+  ], { show: o(33) - 0.25, wide: 1.15 }),
   screen('La scala', [38, 43], PURPLE, [0, 1, 2, 3, 4, 5].flatMap(i => {
     const x = 60 + i * 245, y = 710 - i * 100, b = 38 + i;
     return [S(o(b, 1), o(b + 1), [[x, y], [x + 130, y], [x + 170, y - 100]]), S(o(b + 1), o(b + 1, 1), line(x + 170, y - 100, x + 245, y - 100))];
@@ -94,7 +95,7 @@ export const SCREENS = [
   screen('I colpi grandi', [52, 58], ORANGE, [
     ...[0, 1, 2, 3].flatMap(i => motif(52 + i, 40 + i * 275, 230 + i * 115, 60, i < 3 ? o(53 + i, 1) : o(56) + 0.2, { w: 65, land: 62, h: 110 })),
     S(o(58), o(58) + 0.5, line(1400, 110, 1400, 690)),
-  ], { show: o(52) + 0.05 }),
+  ], { show: o(52) + 0.05, wide: 0.92 }),
   screen('Il corno', [59, 62], '#b07a00', [
     ...[0, 1, 2].map(i => S(C[i], C[i + 1], line(70 + i * 180, 200, 180 + i * 180, 200))),
     S(C[3], C[4], line(640, 560, 890, 560)), S(C[4], C[5], line(960, 370, 1210, 370)), S(C[5], RELEASES.corno, line(1280, 650, 1530, 650)),
@@ -105,11 +106,11 @@ export const SCREENS = [
   screen('Onde alte', [87, 93], PINK, [hill(87, 89, 60, 700, 400, 260, 0.5, -90), hill(89, 91, 460, 610, 400, 260, 0.5, -90), hill(91, 93, 860, 520, 400, 260, 0.5, -90), S(o(93), o(94), curve([1260, 430], [1420, 430], [1520, 110]))], { show: o(87) - 0.12 }),
   screen('La grande discesa', [94, 101], PURPLE, descent(94), { show: o(94) - 0.12 }),
   screen('Di nuovo giù', [102, 109], ORANGE, descent(102), { show: o(102) - 0.12 }),
-  screen('Rimbalzi', [110, 113], RED, three(110, [240, 410, 590], 70), { show: o(110) - 0.02 }),
+  screen('Rimbalzi', [110, 113], RED, three(110, [240, 410, 590], 70), { show: o(110) - 0.02, wide: 1.15 }),
   screen('Ancora rimbalzi', [114, 118], TEAL, [
     ...[0, 1, 2].flatMap(i => motif(114 + i, 50 + i * 360, 250 + i * 160, 70, o(115 + i, 1), { w: 80, land: 110 })),
     ...motif(117, 1130, 560, -230, o(119), { w: 80, land: 150 }),
-  ], { show: o(114) - 0.25 }),
+  ], { show: o(114) - 0.25, wide: 1 }),
   screen('Il gran finale', [119, 124], '#e8780c', [
     ...dashes(F.slice(0, 4), 60, 650), S(F[3], F[4], line(450, 440, 560, 440)),
     ...dashes(F.slice(4, 8), 650, 620),

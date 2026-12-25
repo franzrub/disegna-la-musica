@@ -1,8 +1,16 @@
 // render(ctx, width, height, timeline, t): funzione pura di t. Niente orologi, niente casualita'.
 import { SCREENS, DEMO } from './score.js';
 import { TESTI } from './lingue.js';
+import { forza } from './forza.js';
 
-const PAPER = '#fbf2dc', TODO = '#ada28c', INK = '#4a3b2a';
+const LIGHT = { paper: '#fbf2dc', todo: '#ada28c', ink: '#4a3b2a', grain: 'rgba(150,120,70,0.13)', c: x => x };
+// modalita' classe: fondo scuro e linee accese, da vedere bene dall'ultimo banco
+const BRIGHT = { '#e2452f': '#ff7561', '#1877c9': '#5cb8ff', '#23924a': '#55d683', '#8a3fb5': '#cf9bff', '#e8780c': '#ffa53d', '#d63a78': '#ff86b6', '#0f8b8d': '#45d6d6', '#b07a00': '#f5cb45' };
+const DARK = { paper: '#14203a', todo: '#71809f', ink: '#f4ead2', grain: 'rgba(255,255,255,0.05)', c: x => BRIGHT[x] ?? x };
+let P = LIGHT; // colori in uso: li sceglie render() a ogni fotogramma
+const INK = '#4a3b2a';
+// Spessore della linea: sottile quando la musica e' piano, grossa quando e' forte
+export const WIDE = 1.45, THIN = 0.7;
 const FONT = '"Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif';
 const PARTY = ['#e2452f', '#1877c9', '#23924a', '#8a3fb5', '#e8780c', '#d63a78', '#f2b705'];
 export const HAND = 0.22;
@@ -38,6 +46,7 @@ export function strokes(form, w, h) {
   const L = layout(w, h);
   const map = p => [L.ox + p[0] * L.sx, L.oy + p[1] * L.sy];
   const list = form === 0 ? [{ path: DEMO.path, t0: 0, t1: 1 }] : SCREENS[form - 1].strokes;
+  const wide = (form && SCREENS[form - 1].wide) || WIDE;
   return list.map(note => {
     const pts = note.path.map(map);
     let sun = null;
@@ -48,7 +57,8 @@ export function strokes(form, w, h) {
       // dalla fine della linea sale al bordo basso del sole, poi fa il giro
       for (let i = 0; i <= 48; i++) { const a = Math.PI / 2 - i / 48 * Math.PI * 2; pts.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); }
     }
-    return { t0: note.t0, t1: note.t1, sun, ...measure(pts) };
+    const f = form === 0 ? k => clamp((k - 0.35) / 0.45) : k => forza(note.t0 + (note.t1 - note.t0) * k);
+    return { t0: note.t0, t1: note.t1, sun, thick: k => THIN + (wide - THIN) * f(k), ...measure(pts) };
   });
 }
 
@@ -83,10 +93,25 @@ function trace(ctx, s, k) {
     else { const p = pointAt(s, k); ctx.lineTo(p[0], p[1]); break; }
   }
 }
+/** Linea fino a k con lo spessore che segue la musica: pezzetti corti con le punte tonde. */
+function ribbon(ctx, s, k, color, lw) {
+  ctx.strokeStyle = color;
+  const end = k * s.total, step = lw * 0.35;
+  let i = 1, d = 0, p = s.pts[0];
+  while (d < end) {
+    while (i < s.pts.length - 1 && s.len[i] <= d) i++;
+    // non salta mai un angolo del disegno
+    const to = Math.min(end, d + step, s.len[i] > d ? s.len[i] : end), q = pointAt(s, to / s.total);
+    ctx.lineWidth = lw * s.thick((d + to) / 2 / s.total);
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    d = to; p = q;
+  }
+}
 function crayon(ctx, s, k, color, lw) {
   if (k <= 0) return;
+  if (s.thick) ribbon(ctx, s, k, color, lw);
   trace(ctx, s, k);
-  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
+  if (!s.thick) { ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke(); }
   // grana del pastello
   ctx.save();
   ctx.strokeStyle = 'rgba(255,250,235,0.28)';
@@ -167,20 +192,18 @@ export function drawHand(ctx, x, y, size, angle = 0.62) {
 }
 
 function paper(ctx, w, h) {
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = P.paper;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(150,120,70,0.13)';
+  ctx.fillStyle = P.grain;
   const r = Math.max(1, Math.min(w, h) * 0.0018);
   for (let i = 0; i < 500; i++) ctx.fillRect(hash(i) * w, hash(i + 900) * h, r, r);
 }
 
 function shape(ctx, w, h, form, u, hand, started) {
   const L = layout(w, h), list = strokes(form, w, h);
-  const color = form === 0 ? DEMO.color : SCREENS[form - 1].color;
+  const color = P.c(form === 0 ? DEMO.color : SCREENS[form - 1].color);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const s of list) {
-    trace(ctx, s, 1); ctx.strokeStyle = TODO; ctx.lineWidth = L.lw; ctx.stroke();
-  }
+  for (const s of list) ribbon(ctx, s, 1, P.todo, L.lw);
   for (const s of list) {
     const k = progress(s, u);
     crayon(ctx, s, k, color, L.lw);
@@ -197,7 +220,7 @@ function shape(ctx, w, h, form, u, hand, started) {
 
 /** Cartoncino in basso con il prossimo disegno, gia' colorato: da' il tempo di prepararsi. k = comparsa 0..1 */
 function upcoming(ctx, w, h, form, k) {
-  const list = strokes(form, w, h), L = layout(w, h), color = SCREENS[form - 1].color;
+  const list = strokes(form, w, h), L = layout(w, h), color = P.c(SCREENS[form - 1].color);
   const box = { h: h * 0.145, w: 0 }, pad = box.h * 0.14;
   const xs = list.flatMap(s => s.pts.map(p => p[0])), ys = list.flatMap(s => s.pts.map(p => p[1]));
   const x0 = Math.min(...xs) - L.lw / 2, x1 = Math.max(...xs) + L.lw / 2, y0 = Math.min(...ys) - L.lw / 2, y1 = Math.max(...ys) + L.lw / 2;
@@ -206,7 +229,7 @@ function upcoming(ctx, w, h, form, k) {
   const cx = w / 2, cy = h * 0.99 - box.h / 2 + (1 - k) * box.h * 1.2;
   ctx.save();
   ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, cx - box.w / 2, cy - box.h / 2, box.w, box.h, box.h * 0.22);
-  ctx.fillStyle = '#fffaf0'; ctx.fill();
+  ctx.fillStyle = P === DARK ? '#1f2f52' : '#fffaf0'; ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = L.lw * 0.16; ctx.stroke();
   ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
   ctx.strokeStyle = color; ctx.lineWidth = L.lw;
@@ -219,8 +242,8 @@ function countdown(ctx, w, h, left, color) {
   for (let i = 0; i < 3; i++) {
     const on = i < left;
     ctx.beginPath(); ctx.arc(w / 2 + (i - 1) * r * 3.4, y, r, 0, 7);
-    ctx.fillStyle = on ? color : PAPER; ctx.fill();
-    ctx.strokeStyle = on ? INK : TODO; ctx.lineWidth = r * 0.22; ctx.stroke();
+    ctx.fillStyle = on ? color : P.paper; ctx.fill();
+    ctx.strokeStyle = on ? P.ink : P.todo; ctx.lineWidth = r * 0.22; ctx.stroke();
   }
 }
 // "Tocca a te": manina nell'angolo quando la mano guida non c'e'
@@ -281,8 +304,8 @@ function title(ctx, w, h, seg, local, T) {
   for (let i = 0; i <= 90; i++) wave.push([w * (0.1 + 0.8 * i / 90), y0 - Math.sin(i / 90 * Math.PI * 6) * m * 0.055]);
   const s = measure(wave), lw = m * 0.04;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  trace(ctx, s, 1); ctx.strokeStyle = TODO; ctx.lineWidth = lw; ctx.stroke();
-  crayon(ctx, s, k, '#e2452f', lw);
+  trace(ctx, s, 1); ctx.strokeStyle = P.todo; ctx.lineWidth = lw; ctx.stroke();
+  crayon(ctx, s, k, P.c('#8a3fb5'), lw);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, w * (0.05 + 0.9 * k), h); ctx.clip();
   words(ctx, lines, w / 2, h * 0.38, m * 0.15, ['#1877c9', '#8a3fb5'], w * 0.86);
@@ -301,7 +324,9 @@ export const songTime = (seg, t) => seg.from + (t - seg.musicAt) * seg.speed;
 /** Nel brano intero lo schermo cambia poco prima del suo primo attacco. */
 export const formAt = (seg, u) => seg.form !== 'song' ? seg.form : ([...SCREENS].reverse().find(s => s.show <= u) || SCREENS[0]).id;
 
-export function render(ctx, w, h, timeline, t) {
+/** dark: modalita' classe. */
+export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
+  P = dark ? DARK : LIGHT;
   t = clamp(t, 0, timeline.duration);
   const seg = segmentAt(timeline, t), local = t - seg.start, m = Math.min(w, h), T = TESTI[timeline.lang ?? 'it'];
   ctx.save();
@@ -347,7 +372,7 @@ export function render(ctx, w, h, timeline, t) {
       if (next) { const wait = (next.show - u) / seg.speed; if (wait < PREVIEW) upcoming(ctx, w, h, form + 1, ease((PREVIEW - wait) / 0.3)); }
       for (let i = 0; i < 4; i++) {
         const x = i < 2 ? w * (0.06 + i * 0.07) : w * (0.87 + (i - 2) * 0.07);
-        note(ctx, x, h * 0.09 + Math.sin(t * 5 + i * 1.7) * m * 0.018, m * 0.085, PARTY[i]);
+        note(ctx, x, h * 0.09 + Math.sin(t * 5 + i * 1.7) * m * 0.018, m * 0.085, P.c(PARTY[i]));
       }
     } else if (!seg.hand) yourTurn(ctx, w, h, t, color);
   }

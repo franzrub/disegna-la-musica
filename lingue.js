@@ -9,6 +9,7 @@ export const voce = (lingua, nome) => (lingua === 'it' ? 'n_' : `n_${lingua}_`) 
 export const PAGINA = {
   it: {
     titolo: 'Disegna la musica', h1a: 'Disegna', h1b: 'la musica', guarda: 'Guarda come si fa', allenati: 'Allenati', orchestra: "Con l'orchestra", ancora: 'Ancora!',
+    classe: 'Modalità classe', scheda: 'Scheda da stampare', insegnanti: 'Per insegnanti e genitori',
     comandi: 'Comandi', inizio: "Torna all'inizio", pausa: 'Pausa', riprendi: 'Riprendi', ricomincia: 'Ricomincia', tela: 'Linee che si colorano a tempo di musica',
     scegliDisegno: 'Scegli il disegno', scegliVelocita: 'Scegli la velocità', lumaca: 'lumaca', coniglio: 'coniglio', razzo: 'razzo',
     momento: 'Un momento…', carico: 'Carico la musica…', errore: 'Non riesco a caricare la musica. Tocca ricomincia.', disegno: 'Disegno',
@@ -19,6 +20,7 @@ export const PAGINA = {
   },
   en: {
     titolo: 'Draw the Music', h1a: 'Draw', h1b: 'the Music', guarda: 'See how it works', allenati: 'Practice', orchestra: 'With the orchestra', ancora: 'Again!',
+    classe: 'Classroom mode', scheda: 'Printable sheet', insegnanti: 'For teachers and parents',
     comandi: 'Controls', inizio: 'Back to the start', pausa: 'Pause', riprendi: 'Resume', ricomincia: 'Start again', tela: 'Lines that fill with color in time with the music',
     scegliDisegno: 'Choose a shape', scegliVelocita: 'Choose the speed', lumaca: 'snail', coniglio: 'rabbit', razzo: 'rocket',
     momento: 'Just a moment…', carico: 'Loading the music…', errore: "I can't load the music. Tap start again.", disegno: 'Shape',
@@ -29,4 +31,4 @@ export const PAGINA = {
   },
 };
 /** Nomi inglesi dei 22 disegni, nell'ordine di SCREENS (i nomi italiani sono in score.js). */
-export const NOMI_EN = ['The beginning', 'Little hops', 'More little hops', 'Slides', 'The peaks', 'The theme again', 'Pass it on', 'Pass it on again', 'Higher and higher', 'The staircase', 'Waterfalls', 'Big beats', 'The horn', 'Gentle waves', 'More waves', 'Growing waves', 'Tall waves', 'The big slide down', 'Down again', 'Bounces', 'More bounces', 'The grand finale'];
+export const NOMI_EN = ['The castle', 'Little hops', 'More little hops', 'Slides', 'The peaks', 'The castle again', 'Pass it on', 'Pass it on again', 'Higher and higher', 'The staircase', 'Waterfalls', 'Big beats', 'The horn', 'Gentle waves', 'More waves', 'Growing waves', 'Tall waves', 'The big slide down', 'Down again', 'Bounces', 'More bounces', 'The grand finale'];

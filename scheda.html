@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La mappa della musica</title>
+<meta name="description" content="La mappa da stampare di Disegna la musica: i disegni della Quinta di Beethoven, da seguire con il dito o da colorare.">
+<meta name="theme-color" content="#fbf2dc">
+<link rel="canonical" href="https://franzrub.github.io/disegna-la-musica/scheda.html">
+<link rel="icon" href="icona.svg" type="image/svg+xml">
+<link rel="stylesheet" href="carta.css">
+<style>@page { size: A4 portrait; margin: 0; }</style>
+</head>
+<body data-pagina="scheda">
+<header class="barra">
+  <div class="gruppo" role="group" aria-label="Lingua / Language"><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button></div>
+  <a href="index.html" data-vai="index.html" data-t="gioco">Torna al gioco</a>
+  <a href="insegnanti.html" data-vai="insegnanti.html" data-t="insegnanti">Per insegnanti e genitori</a>
+  <div class="gruppo" role="group" aria-label="Scegli come stampare" data-a="comandi">
+    <button data-colorare="0" aria-pressed="true" data-t="colori">A colori</button>
+    <button data-colorare="1" aria-pressed="false" data-t="daColorare">Da colorare</button>
+    <button id="stampa" class="stampa" data-t="stampa">Stampa</button>
+  </div>
+</header>
+<noscript>
+  <p class="avviso">Per disegnare la mappa serve JavaScript: attivalo nel browser e ricarica la pagina.</p>
+  <p class="avviso" lang="en">To draw the map you need JavaScript: turn it on in your browser and reload the page.</p>
+</noscript>
+<main id="fogli"></main>
+<script type="module" src="carta.js"></script>
+</body>
+</html>
