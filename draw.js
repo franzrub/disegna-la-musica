@@ -369,7 +369,8 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
     }
     if (seg.form === 'song') {
       const next = SCREENS[form]; // lo schermo dopo quello corrente
-      if (next) { const wait = (next.show - u) / seg.speed; if (wait < PREVIEW) upcoming(ctx, w, h, form + 1, ease((PREVIEW - wait) / 0.3)); }
+      // se il disegno dopo e' lo stesso (again) non serve annunciarlo
+      if (next && !next.again) { const wait = (next.show - u) / seg.speed; if (wait < PREVIEW) upcoming(ctx, w, h, form + 1, ease((PREVIEW - wait) / 0.3)); }
       for (let i = 0; i < 4; i++) {
         const x = i < 2 ? w * (0.06 + i * 0.07) : w * (0.87 + (i - 2) * 0.07);
         note(ctx, x, h * 0.09 + Math.sin(t * 5 + i * 1.7) * m * 0.018, m * 0.085, P.c(PARTY[i]));

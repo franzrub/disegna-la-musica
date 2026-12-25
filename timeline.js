@@ -26,7 +26,7 @@ const FORM_VOICE = { 2: 'salti', 13: 'corno', 14: 'onde', 22: 'finale' };
 const TAIL = 0.4;
 const EIGHTH = 0.1875; // secondi nella registrazione
 
-function builder(dur, lang) {
+export function builder(dur, lang) {
   const segments = [], events = [];
   let t = 0;
   const api = {

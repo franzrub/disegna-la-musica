@@ -1,0 +1,90 @@
+:root { --paper: #fbf2dc; --ink: #4a3b2a; --red: #c9361f; --blue: #13649f; --green: #1b763a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: "Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button { font: inherit; font-weight: bold; color: var(--ink); background: #fffaf0; border: 4px solid var(--ink); border-radius: 22px 18px 24px 16px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; min-width: 48px; min-height: 48px; touch-action: manipulation; }
+button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+button:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
+svg { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#home { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; gap: 8px; }
+h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 5rem); line-height: 1.05; text-align: center; color: var(--blue); }
+h1 span { color: #7b35a3; white-space: nowrap; }
+.squiggle { width: min(420px, 80vw); color: #e2452f; margin-bottom: 14px; }
+.brani { display: flex; justify-content: center; gap: 12px; max-width: 100%; margin-bottom: 18px; }
+.brani a { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 0; padding: 4px 16px; border: 3px solid var(--ink); border-radius: 999px; background: #fffaf0; color: var(--ink); font-weight: bold; line-height: 1.15; text-align: center; text-decoration: none; }
+.brani a[aria-current="page"] { background: var(--ink); color: #fff; }
+.brani a:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
+.choices { display: flex; gap: 24px; width: min(960px, 100%); }
+.big { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px 12px; font-size: clamp(1.3rem, 2.6vw, 1.7rem); color: #fff; }
+.big svg { width: 84px; height: 84px; }
+.red { background: var(--red); } .blue { background: var(--blue); } .green { background: var(--green); }
+@media (max-width: 700px) {
+  .choices { flex-direction: column; max-width: 360px; gap: 18px; }
+  .big { flex-direction: row; justify-content: flex-start; padding: 16px 20px; text-align: left; }
+  .big svg { width: 56px; height: 56px; flex: none; }
+}
+#stage { height: 100%; height: 100dvh; display: flex; flex-direction: column; }
+.controls { display: flex; gap: 14px; padding: 10px 14px 12px; }
+.spacer { flex: 1; }
+.controls button { width: 60px; height: 56px; padding: 6px; display: grid; place-items: center; }
+.controls svg { width: 34px; height: 34px; }
+.paper { position: relative; flex: 1; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#status { position: absolute; inset: auto 0 8px; margin: 0; text-align: center; font-size: 1.3rem; pointer-events: none; }
+#btn-next { position: absolute; left: 50%; bottom: 6%; translate: -50% 0; flex: none; padding: 14px 44px; }
+#tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; padding: 8px 10px 16px; }
+.group { display: flex; gap: 8px; }
+#tools button { padding: 4px 12px; font-size: 1.2rem; min-width: 56px; min-height: 52px; }
+#tools button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (max-width: 420px) { #tools button { font-size: 1rem; padding: 4px 8px; min-width: 52px; } }
+#forms { display: flex; gap: 8px; width: 100%; overflow-x: auto; padding: 4px 4px 9px; scroll-snap-type: x proximity; }
+#forms button { flex: none; scroll-snap-align: center; }
+#forms button:first-child { margin-left: auto; }
+#forms button:last-child { margin-right: auto; }
+#tools { min-width: 0; }
+.lingue { display: flex; gap: 10px; margin-bottom: 20px; }
+.lingue button { padding: 6px 18px; font-size: 1.1rem; }
+.lingue button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+h1 b { font-weight: inherit; }
+.pagine { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 20px; font-size: 1rem; }
+footer .pagine a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+/* modalita' classe (solo durante il gioco): fondo scuro, linee accese */
+.scuro { --paper: #14203a; --ink: #f4ead2; color-scheme: dark; }
+.scuro button:not(.big) { background: #24345a; box-shadow: 0 5px 0 #7d8ab0; }
+.scuro button:not(.big):active { box-shadow: 0 1px 0 #7d8ab0; }
+.scuro .controls button[aria-pressed="true"] { background: var(--ink); color: #14203a; }
+.scuro #tools button[aria-pressed="true"] { background: #f2b705; color: #14203a; }
+.scuro #forms button { background: #fffaf0; color: #4a3b2a !important; border-color: var(--forma); box-shadow: 0 5px 0 var(--forma); }
+.scuro #forms button[aria-pressed="true"] { background: #f2b705; border-color: #f4ead2; }
+/* crediti in fondo alla home; i margini automatici tengono il gioco al centro */
+.lingue { margin-top: auto; }
+footer { margin-top: auto; padding-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 640px; text-align: center; font-size: 0.85rem; line-height: 1.35; }
+footer a { display: inline-block; min-height: 24px; padding: 3px 6px; color: var(--blue); }
+footer p { margin: 4px 0 0; }
+.avviso { max-width: 520px; margin: 0 0 12px; text-align: center; font-size: 1.2rem; }
+/* telefono in orizzontale: piu' spazio al disegno */
+@media (max-height: 500px) and (orientation: landscape) {
+  #home { padding: 10px 16px; gap: 4px; }
+  .lingue { margin-bottom: 4px; }
+  h1 { font-size: 2.2rem; }
+  .squiggle { display: none; }
+  .brani { margin: 4px 0 0; }
+  .choices { flex-direction: row; max-width: none; gap: 14px; margin-top: 8px; }
+  .big { flex-direction: column; justify-content: center; padding: 10px; gap: 4px; font-size: 1.15rem; text-align: center; }
+  .big svg { width: 48px; height: 48px; }
+  .controls { padding: 4px 10px 6px; }
+  .controls button { width: 52px; height: 48px; padding: 4px; }
+  #tools { flex-wrap: nowrap; gap: 14px; padding: 4px 10px 10px; }
+  #tools button { min-width: 48px; min-height: 48px; padding: 2px 8px; }
+  #forms { flex: 1; min-width: 0; padding: 0 2px 6px; }
+  .group { flex: none; padding-bottom: 6px; }
+  .group [data-t] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* lavagna: comandi grandi (in fondo, per valere anche sugli schermi bassi) */
+@media (min-width: 900px) {
+  .scuro .controls button { width: 76px; height: 68px; }
+  .scuro .controls svg { width: 44px; height: 44px; }
+  .scuro #tools button { min-width: 72px; min-height: 64px; font-size: 1.5rem; }
+}
+/* il numero scelto si legge bene sul fondo scuro del pulsante (in modalita' classe ha gia' i suoi colori) */
+:root:not(.scuro) body:not(.scuro) #stage:not(.scuro) #forms button[aria-pressed="true"] { color: #fff !important; }

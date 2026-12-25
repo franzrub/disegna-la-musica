@@ -1,6 +1,6 @@
 import { buildTimeline, PRACTICE_SPEED, ORCHESTRA_SPEED } from './timeline.js';
 import { SCREENS } from './score.js';
-import { musicZero, musicFile } from './marker.js';
+import { musicZero, musicFile, GIU, RAMPA } from './marker.js';
 import { render } from './draw.js';
 import { PAGINA, NOMI_EN } from './lingue.js';
 
@@ -14,7 +14,9 @@ const TRAIL_LIFE = 1100;
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
 let audio = null, timeline = null;
-let mode = 'intro', form = 1;
+// in allenamento solo i disegni segnati con allena, se ce ne sono; il numero sul pulsante e' il posto in questo elenco
+const scelte = SCREENS.some(s => s.allena) ? SCREENS.filter(s => s.allena) : SCREENS;
+let mode = 'intro', form = scelte[0].id;
 const speeds = { practice: PRACTICE_SPEED, orchestra: ORCHESTRA_SPEED };
 let wanted = null; // la musica che si sta aspettando: solo lei scrive la percentuale
 let classe = false; // modalita' classe: vale solo per questa visita, non si salva
@@ -31,8 +33,12 @@ function setLang(l) {
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t];
   for (const e of document.querySelectorAll('[data-a]')) e.setAttribute('aria-label', T[e.dataset.a]);
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === l);
-  for (const b of document.querySelectorAll('[data-form]')) b.setAttribute('aria-label', `${T.disegno} ${b.dataset.form}: ${l === 'en' ? NOMI_EN[b.dataset.form - 1] : SCREENS[b.dataset.form - 1].name}`);
-  // le altre due pagine si aprono nella stessa lingua
+  for (const b of document.querySelectorAll('[data-form]')) {
+    const sc = SCREENS[b.dataset.form - 1];
+    b.setAttribute('aria-label', `${T.disegno} ${b.textContent}: ${l === 'en' ? sc.en ?? NOMI_EN[sc.id - 1] : sc.name}`);
+  }
+  // l'altro brano e le altre due pagine si aprono nella stessa lingua
+  for (const a of document.querySelectorAll('.brani a')) a.setAttribute('href', `${a.getAttribute('href').split('?')[0]}?lang=${l}`);
   for (const a of document.querySelectorAll('.pagine a')) a.setAttribute('href', `${a.dataset.t}.html?lang=${l}`);
   getDurations = fetch(l === 'it' ? 'narration.json' : `narration-${l}.json`).then(r => { if (!r.ok) throw new Error('voce'); return r.json(); });
   getDurations.catch(() => {});
@@ -70,6 +76,7 @@ function play(e, { buffer, zero }) {
     const g = audio.createGain();
     g.gain.setValueAtTime(0, when);
     g.gain.linearRampToValueAtTime(1, when + e.fadeIn);
+    for (const [a, b] of e.sotto ?? []) { g.gain.setValueAtTime(1, when + a - RAMPA); g.gain.linearRampToValueAtTime(GIU, when + a); g.gain.setValueAtTime(GIU, when + b); g.gain.linearRampToValueAtTime(1, when + b + RAMPA); }
     g.gain.setValueAtTime(1, when + e.dur - e.fadeOut);
     g.gain.linearRampToValueAtTime(0, when + e.dur);
     s.connect(g); g.connect(audio.destination);
@@ -206,9 +213,9 @@ function marks() {
   for (const b of tools.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speeds[mode]);
 }
 
-$('#forms').append(...SCREENS.map(sc => {
+$('#forms').append(...scelte.map((sc, i) => {
   const b = document.createElement('button');
-  b.dataset.form = sc.id; b.textContent = sc.id;
+  b.dataset.form = sc.id; b.textContent = i + 1;
   b.style.color = sc.color;
   b.style.setProperty('--forma', sc.color); // in modalita' classe colora il bordo
   return b;
