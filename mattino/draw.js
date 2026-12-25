@@ -213,24 +213,56 @@ function shape(ctx, w, h, form, u, hand, started) {
     const k = progress(s, u);
     if (k > 0 && k < 1) glow(ctx, pointAt(s, k), L.lw * 1.15);
   }
+  const sc = SCREENS[form - 1];
+  if (sc?.clap) battito(ctx, L, sc, list, u, color);
   const tip = tipAt(list, u);
-  if (hand) drawHand(ctx, tip[0], tip[1], L.m * HAND);
+  if (hand && !sc?.clap) drawHand(ctx, tip[0], tip[1], L.m * HAND);
   return { list, color, L };
+}
+
+/** Due mani che battono. a = apertura, da 0 (unite) a 1; lampo = scintille, da 1 a 0; s = misura. */
+export function mani(ctx, x, y, s, a, color, lampo) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (lampo > 0) {
+    ctx.strokeStyle = color; ctx.lineWidth = 9; ctx.globalAlpha = Math.min(1, lampo * 1.6);
+    for (let i = 0; i < 7; i++) { const g = -Math.PI * (0.08 + 0.84 * i / 6), r0 = 74 + 14 * (1 - lampo), r1 = r0 + 24; ctx.beginPath(); ctx.moveTo(r0 * Math.cos(g), -8 + r0 * Math.sin(g)); ctx.lineTo(r1 * Math.cos(g), -8 + r1 * Math.sin(g)); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  for (const l of [-1, 1]) {
+    ctx.save(); ctx.scale(l, 1); ctx.translate(3 + 26 * a, 20); ctx.rotate(0.12 + 0.34 * a);
+    const dita = [[8, -30, 6, -72, 9.5], [21, -30, 24, -76, 9.5], [35, -26, 41, -68, 9], [46, -16, 56, -52, 8]], palmo = [[17, -14, 17, 22, 17], [34, -10, 32, 22, 17]], pollice = [[10, 10, -1, -18, 8]];
+    const dip = (e, c) => { ctx.strokeStyle = c; for (const [x1, y1, x2, y2, r] of [...dita, ...palmo, ...pollice]) { ctx.lineWidth = 2 * (r + e); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); } };
+    dip(4.5, INK); dip(0, '#ffcf9f');
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; for (const [q, w] of [[14.5, -34], [28.5, -32], [40.5, -24]]) { ctx.beginPath(); ctx.moveTo(q, w); ctx.lineTo(q + 1.5, w - 22); ctx.stroke(); }
+    ctx.fillStyle = color; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(-2, 40); ctx.lineTo(51, 40); ctx.lineTo(53, 62); ctx.lineTo(-4, 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/** Schermo del battito di mani (clap = grandezza): le mani si chiudono a ogni battito, i pallini sotto li contano. */
+function battito(ctx, L, sc, list, u, color) {
+  let i = -1;
+  while (i + 1 < list.length && list[i + 1].t0 <= u) i++;
+  const prima = list[i]?.t0, dopo = list[i + 1]?.t0, passo = list[1].t0 - list[0].t0;
+  const a = i < 0 ? clamp((dopo - u) / (passo / 2)) : Math.sin(Math.PI * clamp((u - prima) / ((dopo ?? prima + passo) - prima)));
+  const s = 330 * sc.clap * Math.min(L.sy, L.sx * 1.5);
+  mani(ctx, L.ox + 800 * L.sx, L.oy + 330 * L.sy, s, a, color, i < 0 ? 0 : clamp(1 - (u - prima) / (passo * 0.6)) * (sc.clap > 0.8 ? 1 : 0.45));
 }
 
 /** Cartoncino in basso con il prossimo disegno, gia' colorato: da' il tempo di prepararsi. k = comparsa 0..1 */
 function upcoming(ctx, w, h, form, k) {
-  const list = strokes(form, w, h), L = layout(w, h), color = P.c(SCREENS[form - 1].color);
+  const list = strokes(form, w, h), L = layout(w, h), color = P.c(SCREENS[form - 1].color), clap = SCREENS[form - 1].clap;
   const box = { h: h * 0.145, w: 0 }, pad = box.h * 0.14;
   const xs = list.flatMap(s => s.pts.map(p => p[0])), ys = list.flatMap(s => s.pts.map(p => p[1]));
   const x0 = Math.min(...xs) - L.lw / 2, x1 = Math.max(...xs) + L.lw / 2, y0 = Math.min(...ys) - L.lw / 2, y1 = Math.max(...ys) + L.lw / 2;
   const scale = Math.min((box.h - 2 * pad) / (y1 - y0), w * 0.34 / (x1 - x0));
-  box.w = (x1 - x0) * scale + pad * 4;
+  box.w = clap ? box.h * 1.3 : (x1 - x0) * scale + pad * 4;
   const cx = w / 2, cy = h * 0.99 - box.h / 2 + (1 - k) * box.h * 1.2;
   ctx.save();
   ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, cx - box.w / 2, cy - box.h / 2, box.w, box.h, box.h * 0.22);
   ctx.fillStyle = P === DARK ? '#1f2f52' : '#fffaf0'; ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = L.lw * 0.16; ctx.stroke();
+  if (clap) { mani(ctx, cx, cy + box.h * 0.04, box.h * 0.55 * (0.6 + 0.4 * clap), 0.35, color, 0); ctx.restore(); return; }
   ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
   ctx.strokeStyle = color; ctx.lineWidth = L.lw;
   for (const s of list) { trace(ctx, s, 1); ctx.stroke(); }

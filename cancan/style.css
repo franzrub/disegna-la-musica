@@ -70,7 +70,7 @@ footer p { margin: 4px 0 0; }
 /* sul telefono in piedi ci sta anche il collegamento in fondo */
 @media (max-width: 520px) { #home.di-brano { padding-top: 14px; } .di-brano .lingue { margin-bottom: 8px; } .di-brano .squiggle { margin-bottom: 0; } .di-brano .canzone { margin-bottom: 4px; } .di-brano .choices { gap: 12px; } .di-brano .choices .big { padding-block: 10px; } .di-brano .tutte { margin-top: 12px; } }
 .tutte:focus-visible, footer a:focus-visible, summary:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
-/* scelta della canzone: tre carte sopra e due sotto, sul telefono una per riga */
+/* scelta della canzone: tre carte sopra e tre sotto, sul telefono una per riga */
 #canzoni { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 14px 16px 20px; gap: 12px; }
 .testa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: min(900px, 100%); }
 #btn-indietro { display: grid; place-items: center; width: 60px; height: 52px; padding: 6px; }
@@ -84,14 +84,13 @@ footer p { margin: 4px 0 0; }
 [tabindex="-1"]:focus { outline: none; }
 .griglia { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; width: min(900px, 100%); margin: auto 0; }
 .carta { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 14px 8px; line-height: 1.15; }
-.carta:nth-child(4) { grid-column: 2 / span 2; }
 .carta svg { width: 100%; max-width: 200px; height: 110px; stroke-width: 6; }
 .carta b { display: block; font-size: clamp(1.15rem, 2.3vw, 1.5rem); }
 .carta small { display: block; font-size: 0.95rem; font-weight: normal; }
 @media (max-width: 600px) {
-  .griglia { grid-template-columns: minmax(0, 1fr); gap: 13px; max-width: 420px; margin-top: 4px; }
-  .carta, .carta:nth-child(4) { grid-column: auto; flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 78px; padding: 6px 14px; text-align: left; }
-  .carta svg { width: 96px; height: 56px; flex: none; }
+  .griglia { grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 420px; margin-top: 0; }
+  .carta { grid-column: auto; flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 72px; padding: 4px 14px; text-align: left; }
+  .carta svg { width: 96px; height: 52px; flex: none; }
 }
 details { width: 100%; }
 summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--blue); font-weight: bold; font-size: 0.95rem; cursor: pointer; }

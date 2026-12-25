@@ -1,0 +1,131 @@
+/* tre colori soli, piu' il fondo: blu (anche scritte e bordi), rosso, giallo. I disegni nel gioco hanno i loro. */
+:root { --paper: #fbf2dc; --ink: #17457f; --blue: #17457f; --red: #d2331b; --yellow: #f6b90a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: "Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button { font: inherit; font-weight: bold; color: var(--ink); background: #fffaf0; border: 4px solid var(--ink); border-radius: 22px 18px 24px 16px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; min-width: 48px; min-height: 48px; touch-action: manipulation; }
+button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+button:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
+svg { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#home { overflow-x: clip; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; gap: 8px; }
+h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 5rem); line-height: 1.05; text-align: center; color: var(--blue); }
+h1 span { color: var(--red); white-space: nowrap; }
+.squiggle { align-self: flex-end; flex: none; width: clamp(560px, 100vw, 1300px); margin: 0 -16px 10px; stroke: none; fill: var(--red); animation: pennellata 1.3s cubic-bezier(.5, 0, .3, 1) both; }
+.squiggle circle { fill: var(--yellow); }
+@media (min-width: 1300px) { .squiggle { align-self: center; } }
+@keyframes pennellata { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .squiggle { animation: none; } }
+.choices { display: flex; gap: 24px; width: min(960px, 100%); }
+.big { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px 12px; font-size: clamp(1.3rem, 2.6vw, 1.7rem); color: #fffaf0; }
+.big svg { width: 84px; height: 84px; }
+.red { background: var(--red); } .blue { background: var(--blue); } .yellow { background: var(--yellow); color: var(--ink); }
+@media (max-width: 700px) {
+  .choices { flex-direction: column; max-width: 360px; gap: 18px; }
+  .big { flex-direction: row; justify-content: flex-start; padding: 16px 20px; text-align: left; }
+  .big svg { width: 56px; height: 56px; flex: none; }
+}
+#stage { height: 100%; height: 100dvh; display: flex; flex-direction: column; }
+.controls { display: flex; gap: 14px; padding: 10px 14px 12px; }
+.spacer { flex: 1; }
+.controls button { width: 60px; height: 56px; padding: 6px; display: grid; place-items: center; }
+.controls svg { width: 34px; height: 34px; }
+.paper { position: relative; flex: 1; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#status { position: absolute; inset: auto 0 8px; margin: 0; text-align: center; font-size: 1.3rem; pointer-events: none; }
+#btn-next { position: absolute; left: 50%; bottom: 6%; translate: -50% 0; flex: none; padding: 14px 44px; }
+#tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; padding: 8px 10px 16px; }
+.group { display: flex; gap: 8px; }
+#tools button { padding: 4px 12px; font-size: 1.2rem; min-width: 56px; min-height: 52px; }
+#tools button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (max-width: 420px) { #tools button { font-size: 1rem; padding: 4px 8px; min-width: 52px; } }
+#forms { display: flex; gap: 8px; width: 100%; overflow-x: auto; padding: 4px 4px 9px; scroll-snap-type: x proximity; }
+#forms button { flex: none; scroll-snap-align: center; }
+#forms button:first-child { margin-left: auto; }
+#forms button:last-child { margin-right: auto; }
+#tools { min-width: 0; }
+.lingue { display: flex; gap: 10px; margin-bottom: 20px; }
+.lingue button { padding: 6px 18px; font-size: 1.1rem; }
+.lingue button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+h1 b { font-weight: inherit; }
+.pagine { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 20px; font-size: 1rem; }
+footer .pagine a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+/* modalita' classe (solo durante il gioco): fondo scuro, linee accese */
+.scuro { --paper: #14203a; --ink: #f4ead2; color-scheme: dark; }
+.scuro button:not(.big) { background: #24345a; box-shadow: 0 5px 0 #7d8ab0; }
+.scuro button:not(.big):active { box-shadow: 0 1px 0 #7d8ab0; }
+.scuro .controls button[aria-pressed="true"] { background: var(--ink); color: #14203a; }
+.scuro #tools button[aria-pressed="true"] { background: #f2b705; color: #14203a; }
+.scuro #forms button { background: #fffaf0; color: #4a3b2a !important; border-color: var(--forma); box-shadow: 0 5px 0 var(--forma); }
+.scuro #forms button[aria-pressed="true"] { background: #f2b705; border-color: #f4ead2; }
+/* crediti in fondo alla home; i margini automatici tengono il gioco al centro */
+.lingue { margin-top: auto; }
+footer { margin-top: auto; padding-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 640px; text-align: center; font-size: 0.875rem; line-height: 1.35; }
+footer a { display: inline-block; min-height: 24px; padding: 3px 6px; color: var(--blue); }
+footer p { margin: 4px 0 0; }
+.avviso { max-width: 520px; margin: 0 0 12px; text-align: center; font-size: 1.2rem; }
+/* pagine di una canzone: il suo nome e il collegamento a tutte le altre */
+.canzone { margin: 0 0 14px; font-size: 1.4rem; text-align: center; line-height: 1.2; }
+.canzone span { font-size: 1rem; white-space: nowrap; }
+.tutte { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding: 4px 18px; border: 3px solid var(--ink); border-radius: 22px; background: #fffaf0; color: var(--ink); font-weight: bold; text-decoration: none; }
+/* sul telefono in piedi ci sta anche il collegamento in fondo */
+@media (max-width: 520px) { #home.di-brano { padding-top: 14px; } .di-brano .lingue { margin-bottom: 8px; } .di-brano .squiggle { margin-bottom: 0; } .di-brano .canzone { margin-bottom: 4px; } .di-brano .choices { gap: 12px; } .di-brano .choices .big { padding-block: 10px; } .di-brano .tutte { margin-top: 12px; } }
+.tutte:focus-visible, footer a:focus-visible, summary:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
+/* scelta della canzone: tre carte sopra e tre sotto, sul telefono una per riga */
+#canzoni { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 14px 16px 20px; gap: 12px; }
+.testa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: min(900px, 100%); }
+#btn-indietro { display: grid; place-items: center; width: 60px; height: 52px; padding: 6px; }
+#btn-indietro svg { width: 32px; height: 32px; }
+.attivita { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.25rem; font-weight: bold; line-height: 1.15; }
+.attivita svg { width: 32px; height: 32px; flex: none; }
+.attivita { padding: 6px 16px; border-radius: 18px; color: #fffaf0; background: var(--blue); }
+.attivita[data-mode="intro"] { background: var(--red); } .attivita[data-mode="orchestra"] { background: var(--yellow); color: var(--ink); }
+.carta .blu { color: var(--blue); } .carta .rosso { color: var(--red); } .carta .sole { fill: var(--yellow); }
+.testa h2 { flex-basis: 100%; margin: 0; font-size: clamp(1.6rem, 4vw, 2.6rem); line-height: 1.15; text-align: center; color: var(--blue); }
+[tabindex="-1"]:focus { outline: none; }
+.griglia { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; width: min(900px, 100%); margin: auto 0; }
+.carta { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 14px 8px; line-height: 1.15; }
+.carta svg { width: 100%; max-width: 200px; height: 110px; stroke-width: 6; }
+.carta b { display: block; font-size: clamp(1.15rem, 2.3vw, 1.5rem); }
+.carta small { display: block; font-size: 0.95rem; font-weight: normal; }
+@media (max-width: 600px) {
+  .griglia { grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 420px; margin-top: 0; }
+  .carta { grid-column: auto; flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 72px; padding: 4px 14px; text-align: left; }
+  .carta svg { width: 96px; height: 52px; flex: none; }
+}
+details { width: 100%; }
+summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--blue); font-weight: bold; font-size: 0.95rem; cursor: pointer; }
+summary::after { content: "▾"; } details[open] summary::after { content: "▴"; }
+details a { display: block; margin: 0 0 6px; }
+/* telefono in orizzontale: piu' spazio al disegno */
+@media (max-height: 500px) and (orientation: landscape) {
+  #home { padding: 10px 16px; gap: 4px; }
+  .lingue { margin-bottom: 4px; }
+  h1 { font-size: 2.2rem; }
+  .squiggle { display: none; }
+  .canzone { margin: 0; }
+  .tutte { margin-top: 4px; }
+  .testa h2 { flex: 1; }
+  .testa .attivita { flex: none; }
+  #canzoni { padding-block: 8px; gap: 6px; }
+  .griglia { gap: 10px 14px; }
+  .carta { padding: 4px 8px; gap: 0; }
+  .carta svg { height: 62px; }
+  .choices { flex-direction: row; max-width: none; gap: 14px; margin-top: 8px; }
+  .big { flex-direction: column; justify-content: center; padding: 10px; gap: 4px; font-size: 1.15rem; text-align: center; }
+  .big svg { width: 48px; height: 48px; }
+  .controls { padding: 4px 10px 6px; }
+  .controls button { width: 52px; height: 48px; padding: 4px; }
+  #tools { flex-wrap: nowrap; gap: 14px; padding: 4px 10px 10px; }
+  #tools button { min-width: 48px; min-height: 48px; padding: 2px 8px; }
+  #forms { flex: 1; min-width: 0; padding: 0 2px 6px; }
+  .group { flex: none; padding-bottom: 6px; }
+  .group [data-t] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* lavagna: comandi grandi (in fondo, per valere anche sugli schermi bassi) */
+@media (min-width: 900px) {
+  .scuro .controls button { width: 76px; height: 68px; }
+  .scuro .controls svg { width: 44px; height: 44px; }
+  .scuro #tools button { min-width: 72px; min-height: 64px; font-size: 1.5rem; }
+}
+/* il numero scelto si legge bene sul fondo scuro del pulsante (in modalita' classe ha gia' i suoi colori) */
+:root:not(.scuro) body:not(.scuro) #stage:not(.scuro) #forms button[aria-pressed="true"] { color: #fff !important; }

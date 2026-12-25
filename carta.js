@@ -36,6 +36,10 @@ const BRANI = {
     it: { nome: 'Grieg, Il mattino', credito: 'Musica: Grieg, Il mattino (Peer Gynt). Registrazione Musopen, pubblico dominio.' },
     en: { nome: 'Grieg, Morning Mood', credito: 'Music: Grieg, Morning Mood (Peer Gynt). Musopen recording, public domain.' },
   },
+  radetzky: {
+    it: { nome: 'Strauss, Marcia di Radetzky', credito: "Musica: Strauss, Marcia di Radetzky. The President's Own U.S. Marine Band, pubblico dominio." },
+    en: { nome: 'Strauss, Radetzky March', credito: "Music: Strauss, Radetzky March. The President's Own U.S. Marine Band, public domain." },
+  },
 };
 const STRADA = { it: ['La strada della musica', 'Parti dal pallino e segui le linee con il dito o con un pastello.'], en: ['The path of the music', 'Start at the dot and follow the lines with a finger or a crayon.'] };
 
@@ -57,8 +61,41 @@ const d = pts => 'M' + pts.map(p => `${n2(p[0])} ${n2(p[1])}`).join('L');
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const testo = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
+// Le due mani che battono, con la stessa forma di mani() in draw.js (apertura fissa, da fermo). clap: 0.6 piano, 1 forte (piu' grandi, con le scintille).
+const APERTA = 0.35;
+const CAPSULE = [[8, -30, 6, -72, 9.5], [21, -30, 24, -76, 9.5], [35, -26, 41, -68, 9], [46, -16, 56, -52, 8], [17, -14, 17, 22, 17], [34, -10, 32, 22, 17], [10, 10, -1, -18, 8]];
+const POLSO = [[-2, 40], [51, 40], [53, 62], [-4, 62]];
+function mani(screen, x, y, w, h, icona) {
+  const forte = screen.clap > 0.8, ang = 0.12 + 0.34 * APERTA, c = Math.cos(ang), s = Math.sin(ang);
+  const mano = l => p => [l * (3 + 26 * APERTA + p[0] * c - p[1] * s), 20 + p[0] * s + p[1] * c];
+  const scintille = forte ? Array.from({ length: 7 }, (_, i) => { const g = -Math.PI * (0.08 + 0.84 * i / 6); return [78, 102].map(r => [r * Math.cos(g), -8 + r * Math.sin(g)]); }) : [];
+  // riquadro di tutto il disegno, contorni compresi
+  const punti = [-1, 1].flatMap(l => [...CAPSULE.flatMap(([a, b, e, f, r]) => [[a, b], [e, f]].flatMap(p => { const [u, v] = mano(l)(p); return [[u - r - 4.5, v - r - 4.5], [u + r + 4.5, v + r + 4.5]]; })), ...POLSO.map(mano(l))]).concat(scintille.flat());
+  const xs = punti.map(p => p[0]), ys = punti.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(...xs) - x0, bh = Math.max(...ys) - y0;
+  // le mani piano sono piu' piccole di quelle forte: stessa scala di partenza, poi clap
+  const k = Math.min(w / bw, h / bh) * (forte ? 1 : icona ? 0.72 : screen.clap);
+  const map = p => [x + w / 2 + (p[0] - x0 - bw / 2) * k, y + h / 2 + (p[1] - y0 - bh / 2) * k];
+  const linea = (pts, colore, spessore) => `<path d="${d(pts)}" fill="none" stroke="${colore}" stroke-width="${n2(spessore)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const bordo = colorare ? '#000' : '#4a3b2a', pelle = colorare ? '#fff' : '#ffcf9f', sottile = icona ? 0.3 : 0.7;
+  let out = scintille.map(p => linea(p.map(map), colorare ? '#000' : screen.color, icona ? 0.6 : 2)).join('');
+  for (const l of [-1, 1]) {
+    const m = p => map(mano(l)(p));
+    for (const [extra, colore] of [[sottile / k, bordo], [0, pelle]]) out += CAPSULE.map(([a, b, e, f, r]) => linea([m([a, b]), m([e, f])], colore, 2 * (r + extra) * k)).join('');
+    out += [[14.5, -34], [28.5, -32], [40.5, -24]].map(([q, v]) => linea([m([q, v]), m([q + 1.5, v - 22])], bordo, sottile * 0.8)).join('');
+    out += `<path d="${d(POLSO.map(m))}Z" fill="${colorare ? '#fff' : screen.color}" stroke="${bordo}" stroke-width="${sottile * 1.3}" stroke-linejoin="round"/>`;
+  }
+  return out;
+}
+/** Schermo del battito: le mani e sotto gli otto pallini che contano i battiti. */
+function battito(screen, x, y, w, h) {
+  const passo = Math.min(8, w / 8), r = passo * 0.3;
+  const pallini = screen.strokes.map((_, i) => `<circle class="battito" cx="${n2(x + w / 2 + (i - (screen.strokes.length - 1) / 2) * passo)}" cy="${n2(y + h - r)}" r="${n2(r)}" fill="${colorare ? '#fff' : screen.color}" stroke="${colorare ? '#000' : screen.color}" stroke-width=".6"/>`);
+  return mani(screen, x, y, w, h - 3 * r - 1, false) + pallini.join('');
+}
+
 // icona: la forma piccola della strada, solo la linea, senza pallino ne' frecce
 function forma(screen, x, y, w, h, icona = false) {
+  if (screen.clap) return icona ? mani(screen, x, y, w, h, true) : battito(screen, x, y, w, h);
   const list = strokes(screen.id, ...TELA);
   const raggi = [];
   for (const s of list) if (s.sun) {
@@ -125,9 +162,9 @@ function foglioBrano() {
   const ch = 60, alto = 38;
   // un numero dispari di disegni: l'ultimo sta in mezzo
   const celle = allena.map((s, i) => cella(s, i + 1, i === allena.length - 1 && i % 2 === 0 ? 58.25 : 10 + (i % 2) * 96.5, alto + Math.floor(i / 2) * ch, ch)).join('');
-  // schermi di seguito con lo stesso gesto: un'icona sola, con il numero delle volte
+  // schermi di seguito con lo stesso gesto (e, per le mani, la stessa forza): un'icona sola, con il numero delle volte
   const passi = [];
-  for (const s of SCREENS) { const u = passi[passi.length - 1]; if (u && u.s.name === s.name) u.n++; else passi.push({ s, n: 1 }); }
+  for (const s of SCREENS) { const u = passi[passi.length - 1]; if (u && u.s.name === s.name && u.s.clap === s.clap) u.n++; else passi.push({ s, n: 1 }); }
   const righe = passi.length > 7 ? 2 : 1, perRiga = Math.ceil(passi.length / righe), lw = 190 / perRiga;
   const icone = passi.map(({ s, n }, i) => {
     const col = i % perRiga, x = 10 + col * lw, y = 232 + Math.floor(i / perRiga) * 22;
