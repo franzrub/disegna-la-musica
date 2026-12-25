@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Disegna la musica</title>
+<meta name="description" content="Un gioco per bambini: segui con il dito le linee che si colorano a tempo della Quinta di Beethoven.">
+<meta name="theme-color" content="#fbf2dc">
+<link rel="canonical" href="https://franzrub.github.io/disegna-la-musica/">
+<link rel="icon" href="icona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Disegna la musica!">
+<meta property="og:description" content="Un gioco per bambini: segui con il dito le linee che si colorano a tempo della Quinta di Beethoven.">
+<meta property="og:url" content="https://franzrub.github.io/disegna-la-musica/">
+<meta property="og:image" content="https://franzrub.github.io/disegna-la-musica/anteprima.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Disegna la musica! Draw the Music! Una mano segue una linea rossa a zig zag.">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Disegna la musica!">
+<meta name="twitter:description" content="Un gioco per bambini: segui con il dito le linee che si colorano a tempo della Quinta di Beethoven.">
+<meta name="twitter:image" content="https://franzrub.github.io/disegna-la-musica/anteprima.jpg">
+<meta name="twitter:image:alt" content="Disegna la musica! Draw the Music! Una mano segue una linea rossa a zig zag.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <div class="lingue" role="group" aria-label="Lingua / Language"><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button></div>
+  <h1><b data-t="h1a">Disegna</b> <span data-t="h1b">la musica</span></h1>
+  <svg class="squiggle" viewBox="0 0 300 30" aria-hidden="true"><path d="M8 20 Q33 -2 58 18 T108 18 T158 18 T208 18 T258 18 T292 14"/></svg>
+  <noscript>
+    <p class="avviso">Per giocare serve JavaScript: attivalo nel browser e ricarica la pagina.</p>
+    <p class="avviso" lang="en">To play you need JavaScript: turn it on in your browser and reload the page.</p>
+    <style>.choices, .lingue { display: none }</style>
+  </noscript>
+  <p id="senza-audio" class="avviso" data-t="senzaAudio" hidden>Per giocare serve un browser più nuovo. / To play you need a newer browser.</p>
+  <div class="choices">
+    <button data-mode="intro" class="big red">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 24q20-24 40 0-20 24-40 0z"/><circle cx="24" cy="24" r="6"/></svg>
+      <span data-t="guarda">Guarda come si fa</span></button>
+    <button data-mode="practice" class="big blue">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 25V9a4 4 0 0 1 8 0v13l9 2q4 1 3 6l-3 13H21L10 30q-1-6 6-3z"/></svg>
+      <span data-t="allenati">Allenati</span></button>
+    <button data-mode="orchestra" class="big green">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 36V9l21-4v27"/><circle cx="13" cy="36" r="6"/><circle cx="34" cy="32" r="6"/></svg>
+      <span data-t="orchestra">Con l'orchestra</span></button>
+  </div>
+  <footer>
+    <a href="https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor,_op._67_-_i._allegro_con_brio.ogg" target="_blank" rel="noopener" data-t="creditoMusica">Musica: Beethoven, Sinfonia n. 5, primo movimento. Skidmore College Orchestra (Musopen), registrazione di pubblico dominio.</a>
+    <a href="https://elevenlabs.io" target="_blank" rel="noopener" data-t="creditoVoce">La voce di Carlotta è una voce artificiale creata con ElevenLabs.</a>
+    <p data-t="genitori">Per i genitori: niente pubblicità, niente iscrizione, nessun tracciamento. Sul dispositivo si ricorda solo la lingua scelta.</p>
+  </footer>
+</main>
+
+<main id="stage" hidden>
+  <nav class="controls" aria-label="Comandi" data-a="comandi">
+    <button id="btn-home" aria-label="Torna all'inizio" data-a="inizio"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 23 24 8l17 15M12 21v19h24V21"/></svg></button>
+    <span class="spacer"></span>
+    <button id="btn-pause" aria-label="Pausa" data-a="pausa"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="pause-icon" d="M17 11v26M31 11v26"/></svg></button>
+    <button id="btn-restart" aria-label="Ricomincia" data-a="ricomincia"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 16a14 14 0 1 1-3 10M12 7v11h11"/></svg></button>
+  </nav>
+  <div class="paper">
+    <canvas id="canvas" role="img" aria-label="Linee che si colorano a tempo di musica" data-a="tela"></canvas>
+    <p id="status" role="status"></p>
+    <button id="btn-next" class="big blue" hidden>Allenati</button>
+  </div>
+  <div id="tools" hidden>
+    <div id="forms" role="group" aria-label="Scegli il disegno" data-a="scegliDisegno"></div>
+    <div class="group" role="group" aria-label="Scegli la velocità" data-a="scegliVelocita">
+      <button data-speed="0.75"><span aria-hidden="true">🐌</span> <span data-t="lumaca">lumaca</span></button><button data-speed="0.9"><span aria-hidden="true">🐇</span> <span data-t="coniglio">coniglio</span></button><button data-speed="1"><span aria-hidden="true">🚀</span> <span data-t="razzo">razzo</span></button>
+    </div>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+<!-- browser troppo vecchi per i moduli: non hanno nemmeno quello che serve per giocare -->
+<script nomodule>document.getElementById('senza-audio').hidden = false; document.querySelector('.choices').hidden = true;</script>
+</body>
+</html>
