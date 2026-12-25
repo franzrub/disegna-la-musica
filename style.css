@@ -10,12 +10,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; 
 h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 5rem); line-height: 1.05; text-align: center; color: var(--blue); }
 h1 span { color: #7b35a3; white-space: nowrap; }
 .squiggle { width: min(420px, 80vw); color: #e2452f; margin-bottom: 14px; }
-/* scelta del brano: quattro colonne uguali, sul telefono due per due */
-.brani { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(720px, 100%); margin-bottom: 18px; }
+/* scelta del brano: cinque colonne uguali, sul telefono due per riga e l'ultimo largo quanto tutta */
+.brani { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: min(900px, 100%); margin-bottom: 18px; }
 .brani a { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 0; padding: 4px 10px; border: 3px solid var(--ink); border-radius: 22px; background: #fffaf0; color: var(--ink); font-weight: bold; line-height: 1.15; text-align: center; text-decoration: none; }
 .brani a[aria-current="page"] { background: var(--ink); color: #fff; }
 .brani a:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
-@media (max-width: 520px) { .brani { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .brani a { font-size: 0.9rem; padding: 4px 6px; } }
+@media (max-width: 520px) { .brani { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .brani a { font-size: 0.9rem; padding: 4px 6px; } .brani a:last-child { grid-column: 1 / -1; } }
 .choices { display: flex; gap: 24px; width: min(960px, 100%); }
 .big { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px 12px; font-size: clamp(1.3rem, 2.6vw, 1.7rem); color: #fff; }
 .big svg { width: 84px; height: 84px; }
@@ -48,7 +48,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .lingue button { padding: 6px 18px; font-size: 1.1rem; }
 .lingue button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 /* telefono stretto: con i brani su due righe si stringono gli spazi, i tre pulsanti restano in vista */
-@media (max-width: 520px) { .lingue { margin-bottom: 8px; } .squiggle { margin-bottom: 4px; } .brani { margin-bottom: 8px; } .choices { gap: 14px; } }
+@media (max-width: 520px) { .lingue { margin-bottom: 8px; } .squiggle { margin-bottom: 4px; } .brani { margin-bottom: 8px; } .choices { gap: 14px; } .choices .big { padding-block: 8px; } }
 h1 b { font-weight: inherit; }
 .pagine { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 20px; font-size: 1rem; }
 footer .pagine a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }

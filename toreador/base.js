@@ -56,8 +56,9 @@ export function builder(dur, lang) {
 }
 
 /** Linea del tempo dei brani con pochi gesti (Grieg, Can can): SCREENS e SONG sono quelli della cartella del brano.
- *  Carlotta parla pochissimo: solo il nome del gesto (detto: disegno -> voce) e i cambi di mano (cambi: [[secondo della registrazione, voce]]). */
-export function pochiGesti(detto, cambi) {
+ *  Carlotta parla pochissimo: solo il nome del gesto (detto: disegno -> voce) e i cambi di mano (cambi: [[secondo della registrazione, voce]]).
+ *  sfuma: secondi di dissolvenza in fondo al brano intero, per le registrazioni tagliate prima della fine. */
+export function pochiGesti(detto, cambi, { sfuma } = {}) {
   const PRACTICE_SPEED = 0.75, ORCHESTRA_SPEED = 1;
   const ALLENA = SCREENS.filter(s => s.allena).map(s => s.id);
   /** Un gesto: prima con la mano che guida, poi tocca al bambino. */
@@ -66,6 +67,7 @@ export function pochiGesti(detto, cambi) {
     b.play('song', speed, false, null);
     const tl = b.done(), seg = tl.segments.at(-1), musica = tl.events.findLast(e => e.kind === 'music');
     musica.sotto = [];
+    if (sfuma) musica.fadeOut = sfuma;
     // la frase finisce poco prima che cominci il giro nuovo
     for (const [inizio, id] of cambi) {
       const t = seg.musicAt + (inizio - SONG.from) / speed - 0.35 - dur[id];

@@ -9,7 +9,7 @@ export const voce = (lingua, nome) => (lingua === 'it' ? 'n_' : `n_${lingua}_`) 
 export const PAGINA = {
   it: {
     titolo: 'Disegna la musica', h1a: 'Disegna', h1b: 'la musica', guarda: 'Guarda come si fa', allenati: 'Allenati', orchestra: "Con l'orchestra", ancora: 'Ancora!',
-    scegliBrano: 'Scegli il brano', beethoven: 'Beethoven, Quinta Sinfonia', grieg: 'Grieg, Il re della montagna', cancan: 'Offenbach, Can can', toreador: 'Bizet, Toreador',
+    scegliBrano: 'Scegli il brano', beethoven: 'Beethoven, Quinta Sinfonia', grieg: 'Grieg, Il re della montagna', cancan: 'Offenbach, Can can', toreador: 'Bizet, Toreador', mattino: 'Grieg, Il mattino',
     classe: 'Modalità classe', scheda: 'Scheda da stampare', insegnanti: 'Per insegnanti e genitori',
     comandi: 'Comandi', inizio: "Torna all'inizio", pausa: 'Pausa', riprendi: 'Riprendi', ricomincia: 'Ricomincia', tela: 'Linee che si colorano a tempo di musica',
     scegliDisegno: 'Scegli il disegno', scegliVelocita: 'Scegli la velocità', lumaca: 'lumaca', coniglio: 'coniglio', razzo: 'razzo',
@@ -21,7 +21,7 @@ export const PAGINA = {
   },
   en: {
     titolo: 'Draw the Music', h1a: 'Draw', h1b: 'the Music', guarda: 'See how it works', allenati: 'Practice', orchestra: 'With the orchestra', ancora: 'Again!',
-    scegliBrano: 'Choose the music', beethoven: 'Beethoven, Symphony No. 5', grieg: 'Grieg, The Mountain King', cancan: 'Offenbach, Can-can', toreador: 'Bizet, Toreador',
+    scegliBrano: 'Choose the music', beethoven: 'Beethoven, Symphony No. 5', grieg: 'Grieg, The Mountain King', cancan: 'Offenbach, Can-can', toreador: 'Bizet, Toreador', mattino: 'Grieg, Morning Mood',
     classe: 'Classroom mode', scheda: 'Printable sheet', insegnanti: 'For teachers and parents',
     comandi: 'Controls', inizio: 'Back to the start', pausa: 'Pause', riprendi: 'Resume', ricomincia: 'Start again', tela: 'Lines that fill with color in time with the music',
     scegliDisegno: 'Choose a shape', scegliVelocita: 'Choose the speed', lumaca: 'snail', coniglio: 'rabbit', razzo: 'rocket',
