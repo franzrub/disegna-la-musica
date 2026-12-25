@@ -255,6 +255,35 @@ function yourTurn(ctx, w, h, t, color) {
   ctx.strokeStyle = color; ctx.lineWidth = r * 0.12; ctx.stroke();
   drawHand(ctx, x - r * 0.06, y - r * 0.62, r * 1.35, 0);
 }
+/** Avvisi durante il brano, disegnati invece che detti: la voce coprirebbe la musica. */
+export const AVVISI = { mano: { it: 'Cambia mano!', en: 'Switch hands!' }, due: { it: 'Tutte e due le mani!', en: 'Both hands!' } };
+/** Targhetta in alto al centro: due mani e poche parole. k = comparsa 0..1, x = a che punto e' l'avviso 0..1 */
+function avviso(ctx, w, h, id, lang, k, x, t) {
+  const m = Math.min(w, h), alto = Math.min(m * 0.15, h * 0.15), testo = AVVISI[id][lang], mani = alto * 1.45;
+  let size = alto * 0.42;
+  ctx.font = `bold ${size}px ${FONT}`;
+  const spazio = w * (w > h ? 0.6 : 0.94) - mani - alto * 0.6, largo = ctx.measureText(testo).width;
+  if (largo > spazio) size *= spazio / largo;
+  ctx.font = `bold ${size}px ${FONT}`;
+  const tw = Math.min(largo, spazio), W = mani + tw + alto * 0.6, x0 = (w - W) / 2, cy = h * 0.012 + alto / 2 - (1 - k) * alto * 1.3;
+  ctx.save();
+  ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, x0, cy - alto / 2, W, alto, alto * 0.3);
+  ctx.fillStyle = P === DARK ? '#1f2f52' : '#fffaf0'; ctx.fill();
+  ctx.strokeStyle = '#f2b705'; ctx.lineWidth = alto * 0.055; ctx.stroke();
+  // cambia mano: prima una, poi l'altra; tutte e due: si alzano insieme
+  const cambio = ease((x - 0.35) / 0.2);
+  for (const lato of [-1, 1]) {
+    const viva = id === 'due' ? 1 : lato < 0 ? 1 - cambio : cambio, su = viva * alto * 0.05 * (1 + Math.sin(t * 6));
+    ctx.save();
+    ctx.globalAlpha = 0.25 + 0.75 * viva;
+    ctx.translate(x0 + alto * 0.2 + mani / 2 + lato * mani * 0.24, cy - alto * 0.32 - su); ctx.scale(-lato, 1);
+    drawHand(ctx, -alto * 0.12, 0, alto * 0.72, 0);
+    ctx.restore();
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = P.ink;
+  ctx.fillText(testo, x0 + mani + alto * 0.3, cy + size * 0.04);
+  ctx.restore();
+}
 function note(ctx, x, y, s, color) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(s / 100, s / 100);
@@ -371,10 +400,13 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
       const next = SCREENS[form]; // lo schermo dopo quello corrente
       // se il disegno dopo e' lo stesso (again) non serve annunciarlo
       if (next && !next.again) { const wait = (next.show - u) / seg.speed; if (wait < PREVIEW) upcoming(ctx, w, h, form + 1, ease((PREVIEW - wait) / 0.3)); }
-      for (let i = 0; i < 4; i++) {
+      const av = seg.avvisi?.find(a => t >= a.t && t < a.t + a.dur);
+      // in verticale la targhetta prende tutta la larghezza: le note le lasciano il posto
+      if (!av || w > h) for (let i = 0; i < 4; i++) {
         const x = i < 2 ? w * (0.06 + i * 0.07) : w * (0.87 + (i - 2) * 0.07);
         note(ctx, x, h * 0.09 + Math.sin(t * 5 + i * 1.7) * m * 0.018, m * 0.085, P.c(PARTY[i]));
       }
+      if (av) avviso(ctx, w, h, av.id, timeline.lang ?? 'it', ease(Math.min(t - av.t, av.t + av.dur - t) / 0.3), (t - av.t) / av.dur, t);
     } else if (!seg.hand) yourTurn(ctx, w, h, t, color);
   }
   ctx.restore();

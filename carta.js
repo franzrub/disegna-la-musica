@@ -7,13 +7,13 @@ const SITO = 'https://franzrub.github.io/disegna-la-musica/';
 const TESTI = {
   it: {
     scheda: 'La mappa della musica', insegnanti: 'Per insegnanti e genitori', gioco: 'Torna al gioco', stampa: 'Stampa',
-    colori: 'A colori', daColorare: 'Da colorare', comandi: 'Scegli come stampare',
+    colori: 'A colori', daColorare: 'Da colorare', comandi: 'Scegli come stampare', canzoni: 'Schede delle canzoni',
     sotto: 'Beethoven, Sinfonia n. 5. Parti dal pallino e segui le linee con il dito o con un pastello.',
     credito: 'Musica: Beethoven, Sinfonia n. 5, primo movimento. Skidmore College Orchestra, Musopen, registrazione di pubblico dominio.',
   },
   en: {
     scheda: 'The music map', insegnanti: 'For teachers and parents', gioco: 'Back to the game', stampa: 'Print',
-    colori: 'In colour', daColorare: 'To colour in', comandi: 'Choose what to print',
+    colori: 'In colour', daColorare: 'To colour in', comandi: 'Choose what to print', canzoni: 'Sheets for each song',
     sotto: 'Beethoven, Symphony No. 5. Start at the dot and follow the lines with a finger or a crayon.',
     credito: 'Music: Beethoven, Symphony No. 5, first movement. Skidmore College Orchestra, Musopen, public domain recording.',
   },

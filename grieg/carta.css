@@ -5,6 +5,10 @@ html, body { margin: 0; background: var(--paper); color: var(--ink); font-family
 [hidden] { display: none !important; }
 .barra { max-width: 794px; margin: 0 auto; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .barra a { display: inline-block; min-height: 32px; padding: 5px 2px; color: var(--blue); font-weight: bold; }
+/* le schede delle altre canzoni: solo a schermo (.barra non si stampa) */
+.altre { padding-top: 0; gap: 8px; }
+.barra.altre a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 12px; border: 3px solid var(--ink); border-radius: 22px; background: #fffaf0; color: var(--ink); text-decoration: none; }
+.barra.altre a[aria-current="page"] { background: var(--ink); color: #fff; }
 .gruppo { display: flex; flex-wrap: wrap; gap: 10px; }
 button { font: inherit; font-weight: bold; color: var(--ink); background: #fffaf0; border: 3px solid var(--ink); border-radius: 18px 14px 20px 12px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; min-height: 48px; min-width: 48px; padding: 6px 16px; touch-action: manipulation; }
 button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }

@@ -1,12 +1,10 @@
-import { buildTimeline, PRACTICE_SPEED, ORCHESTRA_SPEED } from './timeline.js';
-import { SCREENS } from './score.js';
-import { musicZero, musicFile, GIU, RAMPA } from './marker.js';
-import { render } from './draw.js';
-import { PAGINA, NOMI_EN } from './lingue.js';
+// La pagina principale sceglie prima l'attivita' e poi la canzone; le pagine delle canzoni (grieg/ ...) hanno gia' la loro.
+// Le scritte comuni stanno in lingue.js; tutto il resto si carica dalla cartella della canzone quando serve.
+import { PAGINA } from './lingue.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#canvas'), ctx = canvas.getContext('2d');
-const home = $('#home'), stage = $('#stage'), tools = $('#tools'), status = $('#status');
+const home = $('#home'), list = $('#canzoni'), stage = $('#stage'), tools = $('#tools'), status = $('#status');
 const TRAIL = ['#e2452f', '#1877c9', '#23924a', '#8a3fb5', '#e8780c', '#d63a78'];
 const TRAIL_BRIGHT = ['#ff7561', '#5cb8ff', '#55d683', '#cf9bff', '#ffa53d', '#ff86b6']; // le stesse, accese per il fondo scuro
 const PAPER = '#fbf2dc', PAPER_DARK = '#14203a';
@@ -14,34 +12,82 @@ const TRAIL_LIFE = 1100;
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
 let audio = null, timeline = null;
-// in allenamento solo i disegni segnati con allena, se ce ne sono; il numero sul pulsante e' il posto in questo elenco
-const scelte = SCREENS.some(s => s.allena) ? SCREENS.filter(s => s.allena) : SCREENS;
-let mode = 'intro', form = scelte[0].id;
-const speeds = { practice: PRACTICE_SPEED, orchestra: ORCHESTRA_SPEED };
+// slug: la canzone scelta; song: i suoi moduli, quando sono arrivati. Le pagine delle canzoni ne hanno una sola, quella della cartella.
+let slug = list ? null : 'qui', song = null;
+let mode = 'intro', form = null, speeds = {}; // speeds: solo le velocita' scelte a mano
 let wanted = null; // la musica che si sta aspettando: solo lei scrive la percentuale
 let classe = false; // modalita' classe: vale solo per questa visita, non si salva
 let startAt = 0, paused = false, run = 0, sources = [], raf = 0;
-const buffers = new Map(), trails = new Map(), done = [];
+const songs = new Map(), voices = new Map(), buffers = new Map(), trails = new Map(), done = [];
+
+/** Tiene quello che si sta caricando; se fallisce lo si dimentica, cosi' si riprova. */
+function cached(map, key, make) {
+  if (!map.has(key)) {
+    const p = make();
+    p.catch(() => map.delete(key));
+    map.set(key, p);
+  }
+  return map.get(key);
+}
+const MODULI = ['timeline', 'score', 'marker', 'draw', 'lingue'];
+let rotto = false; // un modulo che non si e' importato: il browser non lo riprova, serve ricaricare la pagina
+function loadSong(id) {
+  return cached(songs, id, async () => {
+    const nested = list && id !== 'beethoven';
+    const dir = new URL(nested ? `${id}/` : './', import.meta.url).href;
+    // prima si scaricano: un file mancato con fetch si puo' richiedere, un import fallito no
+    await Promise.all([...MODULI, 'tempi', 'forza', ...(nested || !list ? ['base'] : [])].map(async f => {
+      const r = await fetch(`${dir}${f}.js`);
+      // le pagine di Beethoven non hanno base.js
+      if (!r.ok && f !== 'base') throw new Error(f);
+      await r.arrayBuffer();
+    }));
+    const [tl, score, marker, draw, lingue] = await Promise.all(MODULI.map(f => import(`${dir}${f}.js`))).catch(e => { rotto = true; throw e; });
+    return { ...marker, ...tl, dir, SCREENS: score.SCREENS, render: draw.render, T: lingue.PAGINA, NOMI_EN: lingue.NOMI_EN };
+  });
+}
+const durations = s => {
+  const url = s.dir + (lang === 'it' ? 'narration.json' : `narration-${lang}.json`);
+  return cached(voices, url, () => fetch(url).then(r => { if (!r.ok) throw new Error('voce'); return r.json(); }));
+};
+/** In allenamento solo i disegni segnati con allena, se ce ne sono; il numero sul pulsante e' il posto in questo elenco. */
+const practiceScreens = s => s.SCREENS.some(x => x.allena) ? s.SCREENS.filter(x => x.allena) : s.SCREENS;
 
 // Lingua: ?lang= nell'indirizzo, poi l'ultima scelta, poi quella del browser
 const saved = () => { try { return localStorage.getItem('lingua'); } catch { return null; } };
 let lang = [new URLSearchParams(location.search).get('lang'), saved(), (navigator.language || '').slice(0, 2)].find(l => PAGINA[l]) ?? 'en';
-let T = PAGINA[lang], getDurations;
+let T = PAGINA[lang];
 function setLang(l) {
   lang = l; T = PAGINA[l];
-  document.documentElement.lang = l; document.title = T.titolo;
+  document.documentElement.lang = l;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t];
   for (const e of document.querySelectorAll('[data-a]')) e.setAttribute('aria-label', T[e.dataset.a]);
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === l);
-  for (const b of document.querySelectorAll('[data-form]')) {
-    const sc = SCREENS[b.dataset.form - 1];
-    b.setAttribute('aria-label', `${T.disegno} ${b.textContent}: ${l === 'en' ? sc.en ?? NOMI_EN[sc.id - 1] : sc.name}`);
+  // le altre pagine si aprono nella stessa lingua
+  for (const a of document.querySelectorAll('[data-vai]')) a.setAttribute('href', `${a.dataset.vai}?lang=${l}`);
+  title(); shapeNames();
+}
+/** In gioco il titolo e' quello della canzone. */
+function title() { document.title = (!stage.hidden && song ? song.T[lang] : T).titolo; }
+function shapeNames() {
+  for (const b of tools.querySelectorAll('[data-form]')) {
+    const sc = song.SCREENS[b.dataset.form - 1];
+    b.setAttribute('aria-label', `${T.disegno} ${b.textContent}: ${lang === 'en' ? sc.en ?? song.NOMI_EN[sc.id - 1] : sc.name}`);
   }
-  // l'altro brano e le altre due pagine si aprono nella stessa lingua
-  for (const a of document.querySelectorAll('.brani a')) a.setAttribute('href', `${a.getAttribute('href').split('?')[0]}?lang=${l}`);
-  for (const a of document.querySelectorAll('.pagine a')) a.setAttribute('href', `${a.dataset.t}.html?lang=${l}`);
-  getDurations = fetch(l === 'it' ? 'narration.json' : `narration-${l}.json`).then(r => { if (!r.ok) throw new Error('voce'); return r.json(); });
-  getDurations.catch(() => {});
+}
+/** I moduli della canzone sono arrivati: pulsanti dei disegni, velocita' e titolo sono i suoi. */
+function useSong(s) {
+  if (song === s) return;
+  song = s;
+  form ??= practiceScreens(s)[0].id;
+  $('#forms').replaceChildren(...practiceScreens(s).map((sc, i) => {
+    const b = document.createElement('button');
+    b.dataset.form = sc.id; b.textContent = i + 1;
+    b.style.color = sc.color;
+    b.style.setProperty('--forma', sc.color); // in modalita' classe colora il bordo
+    return b;
+  }));
+  shapeNames(); marks(); title();
 }
 
 async function download(url, report) {
@@ -57,23 +103,18 @@ async function download(url, report) {
   }
   return new Blob(parts).arrayBuffer();
 }
-/** Audio decodificato; per la musica anche il secondo in cui comincia la registrazione. */
-function load(file) {
-  if (!buffers.has(file)) {
-    const music = file.startsWith('esposizione');
-    const p = download(`audio/${file}.m4a`, n => { if (file === wanted) status.textContent = `${T.carico} ${n}%`; })
-      .then(a => audio.decodeAudioData(a))
-      .then(buffer => ({ buffer, zero: music ? musicZero(buffer.getChannelData(0), buffer.sampleRate) : 0 }));
-    p.catch(() => buffers.delete(file));
-    buffers.set(file, p);
-  }
-  return buffers.get(file);
+/** Audio decodificato; per la musica anche il secondo in cui comincia la registrazione. La chiave ha la cartella: i nomi si ripetono. */
+function load(s, file) {
+  const url = `${s.dir}audio/${file}.m4a`;
+  return cached(buffers, url, () => download(url, n => { if (url === wanted) status.textContent = `${T.carico} ${n}%`; })
+    .then(a => audio.decodeAudioData(a))
+    .then(buffer => ({ buffer, zero: file.startsWith('esposizione') ? s.musicZero(buffer.getChannelData(0), buffer.sampleRate) : 0 })));
 }
 function play(e, { buffer, zero }) {
   const s = audio.createBufferSource(), when = startAt + e.t;
   s.buffer = buffer;
   if (e.kind === 'music') {
-    const g = audio.createGain();
+    const g = audio.createGain(), { GIU, RAMPA } = song;
     g.gain.setValueAtTime(0, when);
     g.gain.linearRampToValueAtTime(1, when + e.fadeIn);
     for (const [a, b] of e.sotto ?? []) { g.gain.setValueAtTime(1, when + a - RAMPA); g.gain.linearRampToValueAtTime(GIU, when + a); g.gain.setValueAtTime(GIU, when + b); g.gain.linearRampToValueAtTime(1, when + b + RAMPA); }
@@ -91,9 +132,10 @@ function stopSound() {
 const now = () => timeline ? Math.max(0, audio.currentTime - startAt) : 0;
 
 async function start() {
+  if (rotto) { location.reload(); return; }
   const mine = ++run;
   stopSound();
-  timeline = null;
+  timeline = null; wanted = null;
   setPaused(false);
   $('#btn-next').hidden = true;
   if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPad e iPhone: si sente anche in modalita' silenziosa
@@ -101,10 +143,15 @@ async function start() {
   audio.resume(); // dentro il tocco
   status.textContent = T.momento;
   try {
-    const durations = await getDurations;
-    const tl = buildTimeline(mode, durations, { form, speed: speeds[mode], lang });
-    wanted = tl.events.find(e => e.kind === 'music')?.file;
-    const bufs = await Promise.all(tl.events.map(e => load(e.file)));
+    const s = await loadSong(slug);
+    if (mine !== run) return; // nel frattempo si e' cambiato: non si mescolano due canzoni
+    useSong(s);
+    const times = await durations(s);
+    if (mine !== run) return;
+    const tl = s.buildTimeline(mode, times, { form, speed: speeds[mode], lang });
+    const music = tl.events.find(e => e.kind === 'music')?.file;
+    wanted = music && `${s.dir}audio/${music}.m4a`;
+    const bufs = await Promise.all(tl.events.map(e => load(s, e.file)));
     if (mine !== run) return;
     startAt = audio.currentTime + 0.12;
     tl.events.forEach((e, i) => play(e, bufs[i]));
@@ -113,7 +160,6 @@ async function start() {
     if (document.hidden) setPaused(true);
   } catch (err) {
     if (mine === run) status.textContent = T.errore;
-    setLang(lang); // riprova anche i tempi della voce
     console.error(err);
   }
 }
@@ -176,7 +222,7 @@ function frame() {
   if (!canvas.width || !canvas.height) return;
   if (timeline) {
     const t = now();
-    render(ctx, canvas.width, canvas.height, timeline, t, { dark: classe });
+    song.render(ctx, canvas.width, canvas.height, timeline, t, { dark: classe });
     const next = $('#btn-next');
     next.hidden = !(t >= timeline.duration && mode !== 'practice');
     next.textContent = mode === 'intro' ? T.allenati : T.ancora;
@@ -187,39 +233,56 @@ function frame() {
   drawTrails(performance.now());
 }
 
+/** Si vede una sola schermata: home, canzoni o gioco. */
+function screen(el) { for (const m of [home, list, stage]) if (m) m.hidden = m !== el; }
 function open(m) {
   mode = m;
-  home.hidden = true; stage.hidden = false;
+  screen(stage);
   tools.hidden = m === 'intro';
   $('#forms').hidden = m !== 'practice';
   marks();
-  look();
+  look(); title();
+  stage.focus({ preventScroll: true }); // non un pulsante: lo spazio resta alla pausa
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(frame);
   start();
 }
-function goHome() {
+function stopGame() {
   run++; stopSound(); timeline = null; wanted = null; setPaused(false);
   cancelAnimationFrame(raf); trails.clear(); done.length = 0;
-  stage.hidden = true; home.hidden = false;
+}
+function goHome() {
+  screen(home); title();
+  $(`#home [data-mode=${mode}]`).focus();
+}
+/** La scelta della canzone, per l'attivita' in corso. */
+function goList() {
+  screen(list); look(); title();
+  const b = $(`#home [data-mode=${mode}]`), head = $('.attivita');
+  head.dataset.mode = mode;
+  head.querySelector('svg').innerHTML = b.querySelector('svg').innerHTML;
+  head.querySelector('span').dataset.t = b.querySelector('span').dataset.t;
+  head.querySelector('span').textContent = b.querySelector('span').textContent;
+  scrollTo(0, 0);
+}
+function back() {
+  stopGame();
+  if (list) goList(); else goHome();
   look();
   fullScreen(false);
+  if (list) $(`[data-brano=${slug}]`).focus();
 }
 function marks() {
   for (const b of tools.querySelectorAll('[data-form]')) {
     b.setAttribute('aria-pressed', +b.dataset.form === form);
     if (+b.dataset.form === form) b.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  for (const b of tools.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speeds[mode]);
+  const speed = speeds[mode] ?? song?.[mode === 'practice' ? 'PRACTICE_SPEED' : 'ORCHESTRA_SPEED'];
+  for (const b of tools.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speed);
 }
+/** Dentro il tocco: chi era in modalita' classe torna a schermo intero. */
+const enter = () => { open(mode); if (classe) fullScreen(true); };
 
-$('#forms').append(...scelte.map((sc, i) => {
-  const b = document.createElement('button');
-  b.dataset.form = sc.id; b.textContent = i + 1;
-  b.style.color = sc.color;
-  b.style.setProperty('--forma', sc.color); // in modalita' classe colora il bordo
-  return b;
-}));
 setLang(lang);
 if (!AudioCtx) { $('.choices').hidden = true; $('#senza-audio').hidden = false; }
 for (const b of home.querySelectorAll('[data-lang]')) b.addEventListener('click', () => {
@@ -228,21 +291,33 @@ for (const b of home.querySelectorAll('[data-lang]')) b.addEventListener('click'
   const u = new URL(location); u.searchParams.delete('lang'); history.replaceState(null, '', u);
 });
 for (const b of home.querySelectorAll('[data-mode]')) b.addEventListener('click', () => {
-  open(b.dataset.mode);
-  if (classe) fullScreen(true); // dentro il tocco: chi era in modalita' classe torna a schermo intero
+  mode = b.dataset.mode;
+  if (!list) return enter();
+  goList();
+  list.querySelector('h2').focus();
 });
+for (const b of document.querySelectorAll('[data-brano]')) b.addEventListener('click', () => {
+  if (b.dataset.brano !== slug) { // canzone nuova: niente resta della vecchia
+    slug = b.dataset.brano; song = null; form = null; speeds = {};
+    $('#forms').replaceChildren();
+  }
+  enter();
+});
+$('#btn-indietro')?.addEventListener('click', goHome);
 tools.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.form) form = +b.dataset.form; else speeds[mode] = +b.dataset.speed;
   marks(); start();
 });
-$('#btn-home').addEventListener('click', goHome);
+$('#btn-home').addEventListener('click', back);
 $('#btn-restart').addEventListener('click', start);
 $('#btn-pause').addEventListener('click', () => setPaused(!paused));
 $('#btn-classe').addEventListener('click', () => setClasse(!classe));
 $('#btn-next').addEventListener('click', () => open(mode === 'intro' ? 'practice' : mode));
 document.addEventListener('visibilitychange', () => { if (document.hidden && !stage.hidden) setPaused(true); });
+// la canzone di una pagina e' gia' scelta: si prepara subito
+if (!list) loadSong(slug).then(s => { useSong(s); return durations(s); }).catch(() => {});
 
 // Tastiera (tastiere delle lavagne e dei computer): spazio = pausa, R = ricomincia, F = modalita' classe
 document.addEventListener('keydown', e => {

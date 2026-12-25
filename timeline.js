@@ -24,6 +24,7 @@ export const PAGE_SPEEDS = [0.75, 0.9, 1];
 export const VIDEO_PRACTICE = [1, 2, 13, 14, 22];
 const FORM_VOICE = { 2: 'salti', 13: 'corno', 14: 'onde', 22: 'finale' };
 const TAIL = 0.4;
+const AVVISO = 3; // secondi di anticipo dell'avviso «Cambia mano!»
 const EIGHTH = 0.1875; // secondi nella registrazione
 
 export function builder(dur, lang) {
@@ -56,7 +57,8 @@ export function builder(dur, lang) {
 }
 
 /** Linea del tempo dei brani con pochi gesti (Grieg, Can can): SCREENS e SONG sono quelli della cartella del brano.
- *  Carlotta parla pochissimo: solo il nome del gesto (detto: disegno -> voce) e i cambi di mano (cambi: [[secondo della registrazione, voce]]).
+ *  Carlotta parla pochissimo: solo il nome del gesto (detto: disegno -> voce).
+ *  I cambi di mano si vedono e non si sentono (cambi: [[secondo della registrazione, avviso]], vedi AVVISI in draw.js).
  *  sfuma: secondi di dissolvenza in fondo al brano intero, per le registrazioni tagliate prima della fine. */
 export function pochiGesti(detto, cambi, { sfuma } = {}) {
   const PRACTICE_SPEED = 0.75, ORCHESTRA_SPEED = 1;
@@ -66,14 +68,9 @@ export function pochiGesti(detto, cambi, { sfuma } = {}) {
   function brano(b, dur, lang, speed) {
     b.play('song', speed, false, null);
     const tl = b.done(), seg = tl.segments.at(-1), musica = tl.events.findLast(e => e.kind === 'music');
-    musica.sotto = [];
     if (sfuma) musica.fadeOut = sfuma;
-    // la frase finisce poco prima che cominci il giro nuovo
-    for (const [inizio, id] of cambi) {
-      const t = seg.musicAt + (inizio - SONG.from) / speed - 0.35 - dur[id];
-      tl.events.push({ t, file: voce(lang, id), kind: 'voice', dur: dur[id] });
-      musica.sotto.push([t - musica.t, t - musica.t + dur[id]]);
-    }
+    // l'avviso compare prima del giro nuovo e resta ancora un momento
+    seg.avvisi = cambi.map(([inizio, id]) => ({ id, t: seg.musicAt + (inizio - SONG.from) / speed - AVVISO, dur: AVVISO + 1 }));
   }
   /** kind: 'intro' | 'practice' | 'orchestra' (pagina), 'impara' | 'suona' (video) */
   function buildTimeline(kind, dur, { form = ALLENA[0], speed, lang = 'it' } = {}) {
