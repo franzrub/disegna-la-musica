@@ -1,0 +1,381 @@
+// render(ctx, width, height, timeline, t): funzione pura di t. Niente orologi, niente casualita'.
+import { SCREENS, DEMO } from './score.js';
+import { TESTI } from './lingue.js';
+import { forza } from './forza.js';
+
+const LIGHT = { paper: '#fbf2dc', todo: '#ada28c', ink: '#4a3b2a', grain: 'rgba(150,120,70,0.13)', c: x => x };
+// modalita' classe: fondo scuro e linee accese, da vedere bene dall'ultimo banco
+const BRIGHT = { '#e2452f': '#ff7561', '#1877c9': '#5cb8ff', '#23924a': '#55d683', '#8a3fb5': '#cf9bff', '#e8780c': '#ffa53d', '#d63a78': '#ff86b6', '#0f8b8d': '#45d6d6', '#b07a00': '#f5cb45' };
+const DARK = { paper: '#14203a', todo: '#71809f', ink: '#f4ead2', grain: 'rgba(255,255,255,0.05)', c: x => BRIGHT[x] ?? x };
+let P = LIGHT; // colori in uso: li sceglie render() a ogni fotogramma
+const INK = '#4a3b2a';
+// Spessore della linea: sottile quando la musica e' piano, grossa quando e' forte
+export const WIDE = 1.45, THIN = 0.7;
+const FONT = '"Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif';
+const PARTY = ['#e2452f', '#1877c9', '#23924a', '#8a3fb5', '#e8780c', '#d63a78', '#f2b705'];
+export const HAND = 0.22;
+export const PREVIEW = 2.3; // secondi di anticipo del prossimo disegno
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+export function layout(w, h) {
+  const m = Math.min(w, h);
+  const bw = w * (w > h ? 0.88 : 0.9), bh = h * 0.66;
+  const sx = Math.min(bw / 1600, bh / 800 * 1.15);
+  const sy = Math.min(bh / 800, sx * 2.3);
+  return { m, sx, sy, ox: (w - 1600 * sx) / 2, oy: h * 0.5 - 400 * sy, lw: m * (w > h ? 0.043 : 0.036) };
+}
+
+function measure(pts) {
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, len, total: len[len.length - 1] };
+}
+function pointAt(s, k) {
+  const d = clamp(k) * s.total;
+  let i = 1;
+  while (i < s.pts.length - 1 && s.len[i] < d) i++;
+  const seg = s.len[i] - s.len[i - 1];
+  return lerp(s.pts[i - 1], s.pts[i], seg ? clamp((d - s.len[i - 1]) / seg) : 0);
+}
+
+/** Tratti di una forma in pixel. */
+export function strokes(form, w, h) {
+  const L = layout(w, h);
+  const map = p => [L.ox + p[0] * L.sx, L.oy + p[1] * L.sy];
+  const list = form === 0 ? [{ path: DEMO.path, t0: 0, t1: 1 }] : SCREENS[form - 1].strokes;
+  const wide = (form && SCREENS[form - 1].wide) || WIDE;
+  return list.map(note => {
+    const pts = note.path.map(map);
+    let sun = null;
+    if (note.sun) {
+      const c = map([note.sun.x, note.sun.y]);
+      const r = note.sun.r * Math.min(L.sy, L.sx * 1.45);
+      sun = { c, r, ray: r + L.lw * 1.8 };
+      // dalla fine della linea sale al bordo basso del sole, poi fa il giro
+      for (let i = 0; i <= 48; i++) { const a = Math.PI / 2 - i / 48 * Math.PI * 2; pts.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); }
+    }
+    const f = form === 0 ? k => clamp((k - 0.35) / 0.45) : k => forza(note.t0 + (note.t1 - note.t0) * k);
+    return { t0: note.t0, t1: note.t1, sun, thick: k => THIN + (wide - THIN) * f(k), ...measure(pts) };
+  });
+}
+
+/** Frazione colorata di un tratto al secondo u della registrazione. */
+export const progress = (stroke, u) => clamp((u - stroke.t0) / (stroke.t1 - stroke.t0));
+
+/** Posizione della punta: segue sempre l'attacco piu' recente e scivola sui salti. */
+export function tipAt(list, u) {
+  let i = -1;
+  while (i + 1 < list.length && list[i + 1].t0 <= u) i++;
+  if (i < 0) return pointAt(list[0], 0);
+  const cur = list[i];
+  let p = pointAt(cur, progress(cur, u));
+  const next = list[i + 1];
+  if (next) {
+    const end = cur.pts[cur.pts.length - 1], start = next.pts[0];
+    if (Math.hypot(end[0] - start[0], end[1] - start[1]) > 2) {
+      // nelle pause scivola con calma; senza pausa il salto e' rapido, cosi' il dito resta sulla punta
+      const lead = Math.min(0.18, Math.max(next.t0 - cur.t1, 0.07));
+      p = lerp(p, start, ease((u - (next.t0 - lead)) / lead));
+    }
+  }
+  return p;
+}
+
+function trace(ctx, s, k) {
+  const d = k * s.total;
+  ctx.beginPath();
+  ctx.moveTo(s.pts[0][0], s.pts[0][1]);
+  for (let i = 1; i < s.pts.length; i++) {
+    if (s.len[i] <= d) ctx.lineTo(s.pts[i][0], s.pts[i][1]);
+    else { const p = pointAt(s, k); ctx.lineTo(p[0], p[1]); break; }
+  }
+}
+/** Linea fino a k con lo spessore che segue la musica: pezzetti corti con le punte tonde. */
+function ribbon(ctx, s, k, color, lw) {
+  ctx.strokeStyle = color;
+  const end = k * s.total, step = lw * 0.35;
+  let i = 1, d = 0, p = s.pts[0];
+  while (d < end) {
+    while (i < s.pts.length - 1 && s.len[i] <= d) i++;
+    // non salta mai un angolo del disegno
+    const to = Math.min(end, d + step, s.len[i] > d ? s.len[i] : end), q = pointAt(s, to / s.total);
+    ctx.lineWidth = lw * s.thick((d + to) / 2 / s.total);
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    d = to; p = q;
+  }
+}
+function crayon(ctx, s, k, color, lw) {
+  if (k <= 0) return;
+  if (s.thick) ribbon(ctx, s, k, color, lw);
+  trace(ctx, s, k);
+  if (!s.thick) { ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke(); }
+  // grana del pastello
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,250,235,0.28)';
+  ctx.lineWidth = lw * 0.09;
+  for (const [off, dash] of [[-0.24, [0.5, 0.35]], [0.05, [0.2, 0.55]], [0.27, [0.35, 0.3]]]) {
+    ctx.setLineDash(dash.map(v => v * lw));
+    ctx.translate(0, off * lw); ctx.stroke(); ctx.translate(0, -off * lw);
+  }
+  ctx.restore();
+}
+function glow(ctx, [x, y], r) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,236,120,0.9)');
+  g.addColorStop(1, 'rgba(255,215,60,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+function sunExtras(ctx, sun, color, k, lw) {
+  if (k <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = k;
+  ctx.fillStyle = '#ffd23f';
+  ctx.beginPath(); ctx.arc(sun.c[0], sun.c[1], Math.max(0, sun.r - lw * 0.42), 0, 7); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = lw * 0.6;
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2 - 1.35;
+    if (Math.abs(Math.sin(a) - 1) < 0.15) continue;
+    const r0 = sun.r + lw * 0.95, r1 = r0 + (sun.ray - r0) * k;
+    ctx.beginPath();
+    ctx.moveTo(sun.c[0] + r0 * Math.cos(a), sun.c[1] + r0 * Math.sin(a));
+    ctx.lineTo(sun.c[0] + r1 * Math.cos(a), sun.c[1] + r1 * Math.sin(a));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Mano che indica: la punta del dito e' in (x, y). */
+export function drawHand(ctx, x, y, size, angle = 0.62) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(size / 270, size / 270);
+  const capsule = (x1, y1, x2, y2, r) => ({ x1, y1, x2, y2, r });
+  const parts = [
+    capsule(0, 24, 4, 150, 24),     // indice
+    capsule(45, 112, 44, 170, 22),  // dita piegate
+    capsule(80, 124, 76, 178, 20),
+    capsule(108, 140, 100, 185, 17),
+    capsule(2, 185, -42, 122, 21),  // pollice
+    capsule(20, 165, 74, 170, 45),  // palmo
+    capsule(28, 190, 62, 192, 42),
+  ];
+  const paint = (extra, color) => {
+    ctx.strokeStyle = color;
+    for (const p of parts) {
+      ctx.lineWidth = (p.r + extra) * 2;
+      ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke();
+    }
+  };
+  ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(70,45,20,0.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8;
+  paint(7, INK);
+  ctx.shadowColor = 'transparent';
+  paint(0, '#ffcf9f');
+  // pieghe delle dita e unghia
+  ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  for (const [a, b, c, d] of [[24, 108, 24, 152], [64, 122, 62, 160], [94, 138, 91, 168]]) {
+    ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(-6, 176); ctx.quadraticCurveTo(14, 162, 22, 140); ctx.stroke();
+  ctx.fillStyle = '#ffe9d8';
+  ctx.beginPath(); ctx.ellipse(0, 22, 11, 15, 0, 0, 7); ctx.fill();
+  // polsino
+  ctx.fillStyle = '#1877c9'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(-18, 214); ctx.lineTo(106, 214); ctx.lineTo(112, 268); ctx.lineTo(-24, 268); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function paper(ctx, w, h) {
+  ctx.fillStyle = P.paper;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = P.grain;
+  const r = Math.max(1, Math.min(w, h) * 0.0018);
+  for (let i = 0; i < 500; i++) ctx.fillRect(hash(i) * w, hash(i + 900) * h, r, r);
+}
+
+function shape(ctx, w, h, form, u, hand, started) {
+  const L = layout(w, h), list = strokes(form, w, h);
+  const color = P.c(form === 0 ? DEMO.color : SCREENS[form - 1].color);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of list) ribbon(ctx, s, 1, P.todo, L.lw);
+  for (const s of list) {
+    const k = progress(s, u);
+    crayon(ctx, s, k, color, L.lw);
+    if (s.sun) sunExtras(ctx, s.sun, color, clamp((progress(s, u) - 0.75) / 0.25), L.lw);
+  }
+  if (started) for (const s of list) {
+    const k = progress(s, u);
+    if (k > 0 && k < 1) glow(ctx, pointAt(s, k), L.lw * 1.15);
+  }
+  const tip = tipAt(list, u);
+  if (hand) drawHand(ctx, tip[0], tip[1], L.m * HAND);
+  return { list, color, L };
+}
+
+/** Cartoncino in basso con il prossimo disegno, gia' colorato: da' il tempo di prepararsi. k = comparsa 0..1 */
+function upcoming(ctx, w, h, form, k) {
+  const list = strokes(form, w, h), L = layout(w, h), color = P.c(SCREENS[form - 1].color);
+  const box = { h: h * 0.145, w: 0 }, pad = box.h * 0.14;
+  const xs = list.flatMap(s => s.pts.map(p => p[0])), ys = list.flatMap(s => s.pts.map(p => p[1]));
+  const x0 = Math.min(...xs) - L.lw / 2, x1 = Math.max(...xs) + L.lw / 2, y0 = Math.min(...ys) - L.lw / 2, y1 = Math.max(...ys) + L.lw / 2;
+  const scale = Math.min((box.h - 2 * pad) / (y1 - y0), w * 0.34 / (x1 - x0));
+  box.w = (x1 - x0) * scale + pad * 4;
+  const cx = w / 2, cy = h * 0.99 - box.h / 2 + (1 - k) * box.h * 1.2;
+  ctx.save();
+  ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, cx - box.w / 2, cy - box.h / 2, box.w, box.h, box.h * 0.22);
+  ctx.fillStyle = P === DARK ? '#1f2f52' : '#fffaf0'; ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = L.lw * 0.16; ctx.stroke();
+  ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+  ctx.strokeStyle = color; ctx.lineWidth = L.lw;
+  for (const s of list) { trace(ctx, s, 1); ctx.stroke(); }
+  ctx.restore();
+}
+
+function countdown(ctx, w, h, left, color) {
+  const m = Math.min(w, h), r = m * 0.028, y = h * 0.09;
+  for (let i = 0; i < 3; i++) {
+    const on = i < left;
+    ctx.beginPath(); ctx.arc(w / 2 + (i - 1) * r * 3.4, y, r, 0, 7);
+    ctx.fillStyle = on ? color : P.paper; ctx.fill();
+    ctx.strokeStyle = on ? P.ink : P.todo; ctx.lineWidth = r * 0.22; ctx.stroke();
+  }
+}
+// "Tocca a te": manina nell'angolo quando la mano guida non c'e'
+function yourTurn(ctx, w, h, t, color) {
+  const m = Math.min(w, h), r = m * 0.075, x = r * 1.35, y = r * 1.35;
+  const p = 1 + 0.05 * Math.sin(t * 5);
+  ctx.beginPath(); ctx.arc(x, y, r * p, 0, 7);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = r * 0.12; ctx.stroke();
+  drawHand(ctx, x - r * 0.06, y - r * 0.62, r * 1.35, 0);
+}
+function note(ctx, x, y, s, color) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(s / 100, s / 100);
+  ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(-18, 34, 24, 18, -0.4, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(3, 32); ctx.lineTo(3, -45); ctx.quadraticCurveTo(12, -20, 34, -8); ctx.stroke();
+  ctx.restore();
+}
+function confetti(ctx, w, h, t, notes) {
+  const m = Math.min(w, h);
+  for (let i = 0; i < 70; i++) {
+    const x = hash(i * 3 + 1) * w + Math.sin(t * 2 + i) * m * 0.02;
+    const y = ((hash(i * 3 + 2) * 1.2 + t * (0.12 + hash(i * 3 + 3) * 0.18)) % 1.2 - 0.1) * h;
+    const c = PARTY[i % PARTY.length];
+    ctx.globalAlpha = ease(t / 0.3);
+    if (notes && i % 5 === 0) note(ctx, x, y, m * 0.07, c);
+    else {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t * 3 * (hash(i) - 0.5) + i);
+      ctx.fillStyle = c; ctx.fillRect(-m * 0.012, -m * 0.006, m * 0.024, m * 0.012); ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function words(ctx, lines, x, y, size, colors, maxW) {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${size}px ${FONT}`;
+  const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
+  if (widest > maxW) size *= maxW / widest;
+  ctx.font = `bold ${size}px ${FONT}`;
+  ctx.lineJoin = 'round';
+  lines.forEach((l, i) => {
+    const yy = y + (i - (lines.length - 1) / 2) * size * 1.2;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = size * 0.18; ctx.strokeText(l, x, yy);
+    ctx.fillStyle = colors[i % colors.length]; ctx.fillText(l, x, yy);
+  });
+}
+
+function credit(ctx, w, h, T) {
+  const m = Math.min(w, h), lines = w > h ? [T.credito.join(' ')] : T.credito;
+  words(ctx, lines, w / 2, h * (w > h ? 0.93 : 0.08), m * 0.032, [INK, INK], w * 0.94);
+}
+function title(ctx, w, h, seg, local, T) {
+  const m = Math.min(w, h), lines = w > h ? [T.titolo.join(' ')] : T.titolo;
+  const k = ease((local - 0.2) / Math.max(1.4, seg.dur - 1));
+  const wave = [];
+  const y0 = h * (w > h ? 0.64 : 0.66);
+  for (let i = 0; i <= 90; i++) wave.push([w * (0.1 + 0.8 * i / 90), y0 - Math.sin(i / 90 * Math.PI * 6) * m * 0.055]);
+  const s = measure(wave), lw = m * 0.04;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  trace(ctx, s, 1); ctx.strokeStyle = P.todo; ctx.lineWidth = lw; ctx.stroke();
+  crayon(ctx, s, k, P.c('#8a3fb5'), lw);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, w * (0.05 + 0.9 * k), h); ctx.clip();
+  words(ctx, lines, w / 2, h * 0.38, m * 0.15, ['#1877c9', '#8a3fb5'], w * 0.86);
+  ctx.restore();
+  if (k < 1) glow(ctx, pointAt(s, k), lw * 1.3);
+}
+
+export function segmentAt(timeline, t) {
+  const s = timeline.segments;
+  let i = 0;
+  while (i + 1 < s.length && s[i + 1].start <= t) i++;
+  return s[i];
+}
+/** Secondo della registrazione che si sente al tempo t. */
+export const songTime = (seg, t) => seg.from + (t - seg.musicAt) * seg.speed;
+/** Nel brano intero lo schermo cambia poco prima del suo primo attacco. */
+export const formAt = (seg, u) => seg.form !== 'song' ? seg.form : ([...SCREENS].reverse().find(s => s.show <= u) || SCREENS[0]).id;
+
+/** dark: modalita' classe. */
+export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
+  P = dark ? DARK : LIGHT;
+  t = clamp(t, 0, timeline.duration);
+  const seg = segmentAt(timeline, t), local = t - seg.start, m = Math.min(w, h), T = TESTI[timeline.lang ?? 'it'];
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  paper(ctx, w, h);
+  if (seg.type === 'title') title(ctx, w, h, seg, local, T);
+  else if (seg.type === 'finger') {
+    const size = m * 0.62, k = ease(local / 1.1);
+    const x = w / 2 - size * 0.08, y = h * 1.05 + (h * 0.22 - h * 1.05) * k + Math.sin(local * 4) * m * 0.012 * k;
+    drawHand(ctx, x, y, size, 0);
+    if (k >= 1) {
+      glow(ctx, [x, y - m * 0.02], m * 0.07);
+      for (let i = 0; i < 8; i++) {
+        // solo sopra la punta, per non coprire il dito
+        const a = Math.PI * (1.08 + 0.84 * i / 7), r = m * (0.11 + 0.025 * Math.sin(local * 6 + i));
+        ctx.fillStyle = PARTY[i % PARTY.length];
+        ctx.beginPath(); ctx.arc(x + r * Math.cos(a), y - m * 0.02 + r * Math.sin(a), m * 0.014, 0, 7); ctx.fill();
+      }
+    }
+  } else if (seg.type === 'demo') {
+    const u = clamp((local - 0.7) / (seg.dur - 1.2));
+    shape(ctx, w, h, 0, u, true, u > 0);
+  } else if (seg.type === 'party' || seg.type === 'bravi') {
+    confetti(ctx, w, h, local, seg.type === 'bravi');
+    const pop = 0.6 + 0.4 * ease(local / 0.5);
+    words(ctx, [seg.type === 'bravi' ? T.bravi : T.bene], w / 2, h * 0.5, m * 0.2 * pop, ['#e2452f'], w * 0.86);
+    if (seg.type === 'bravi') credit(ctx, w, h, T);
+  } else {
+    const u = songTime(seg, t);
+    const form = formAt(seg, u);
+    const { list, color, L } = shape(ctx, w, h, form, u, seg.hand, t >= seg.musicAt);
+    const before = t < seg.musicAt;
+    if (before) countdown(ctx, w, h, t < seg.countAt ? 3 : 3 - Math.floor((t - seg.countAt) / seg.dotStep), color);
+    if (before || u < list[0].t0) {
+      // cerchio pulsante dove si parte
+      const p = list[0].pts[0], pulse = (t * 1.6) % 1;
+      ctx.beginPath(); ctx.arc(p[0], p[1], L.lw * (0.8 + pulse), 0, 7);
+      ctx.strokeStyle = color; ctx.globalAlpha = 1 - pulse * 0.7; ctx.lineWidth = L.lw * 0.22; ctx.stroke(); ctx.globalAlpha = 1;
+      if (!seg.hand || seg.form === 'song') { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p[0], p[1], L.lw * 0.45, 0, 7); ctx.fill(); }
+    }
+    if (seg.form === 'song') {
+      const next = SCREENS[form]; // lo schermo dopo quello corrente
+      // se il disegno dopo e' lo stesso (again) non serve annunciarlo
+      if (next && !next.again) { const wait = (next.show - u) / seg.speed; if (wait < PREVIEW) upcoming(ctx, w, h, form + 1, ease((PREVIEW - wait) / 0.3)); }
+      for (let i = 0; i < 4; i++) {
+        const x = i < 2 ? w * (0.06 + i * 0.07) : w * (0.87 + (i - 2) * 0.07);
+        note(ctx, x, h * 0.09 + Math.sin(t * 5 + i * 1.7) * m * 0.018, m * 0.085, P.c(PARTY[i]));
+      }
+    } else if (!seg.hand) yourTurn(ctx, w, h, t, color);
+  }
+  ctx.restore();
+}
