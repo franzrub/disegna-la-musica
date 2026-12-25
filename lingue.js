@@ -8,7 +8,7 @@ export const voce = (lingua, nome) => (lingua === 'it' ? 'n_' : `n_${lingua}_`) 
 /** Scritte della pagina web. */
 export const PAGINA = {
   it: {
-    titolo: 'Disegna la musica', h1a: 'Disegna', h1b: 'la musica', guarda: 'Guarda come si fa', allenati: 'Allenati', orchestra: "Con l'orchestra", ancora: 'Ancora!',
+    titolo: 'Disegna la musica', h1a: 'Disegna', h1b: 'la musica', guarda: 'Guarda come si fa', allenati: 'Allenati', orchestra: "Con l'orchestra", ancora: 'Ancora!', altra: "Un'altra canzone",
     scegliCanzone: 'Scegli la canzone', beethoven: 'Quinta Sinfonia', grieg: 'Il re della montagna', cancan: 'Can can', toreador: 'Toreador', mattino: 'Il mattino', radetzky: 'Radetzky',
     canzoni: 'Torna alle canzoni', tutte: 'Tutte le canzoni', crediti: 'Crediti delle musiche', schede: 'Schede da stampare',
     classe: 'Modalità classe', scheda: 'Scheda da stampare', insegnanti: 'Per insegnanti e genitori',
@@ -26,7 +26,7 @@ export const PAGINA = {
     senzaAudio: 'Per giocare serve un browser più nuovo, che sappia suonare la musica. Prova ad aggiornarlo o ad aprirne un altro.',
   },
   en: {
-    titolo: 'Draw the Music', h1a: 'Draw', h1b: 'the Music', guarda: 'See how it works', allenati: 'Practice', orchestra: 'With the orchestra', ancora: 'Again!',
+    titolo: 'Draw the Music', h1a: 'Draw', h1b: 'the Music', guarda: 'See how it works', allenati: 'Practice', orchestra: 'With the orchestra', ancora: 'Again!', altra: 'Another song',
     scegliCanzone: 'Choose a song', beethoven: 'Symphony No. 5', grieg: 'The Mountain King', cancan: 'Can-can', toreador: 'Toreador', mattino: 'Morning Mood', radetzky: 'Radetzky March',
     canzoni: 'Back to the songs', tutte: 'All the songs', crediti: 'Music credits', schede: 'Printable sheets',
     classe: 'Classroom mode', scheda: 'Printable sheet', insegnanti: 'For teachers and parents',

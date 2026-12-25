@@ -24,7 +24,7 @@ const songs = new Map(), voices = new Map(), buffers = new Map(), trails = new M
 function cached(map, key, make) {
   if (!map.has(key)) {
     const p = make();
-    p.catch(() => map.delete(key));
+    p.catch(() => { if (map.get(key) === p) map.delete(key); });
     map.set(key, p);
   }
   return map.get(key);
@@ -106,6 +106,8 @@ async function download(url, report) {
 /** Audio decodificato; per la musica anche il secondo in cui comincia la registrazione. La chiave ha la cartella: i nomi si ripetono. */
 function load(s, file) {
   const url = `${s.dir}audio/${file}.m4a`;
+  // una sola musica in memoria (decine di MB l'una): le frasi della voce restano tutte
+  if (file.startsWith('esposizione')) for (const k of buffers.keys()) if (k !== url && k.includes('/audio/esposizione')) buffers.delete(k);
   return cached(buffers, url, () => download(url, n => { if (url === wanted) status.textContent = `${T.carico} ${n}%`; })
     .then(a => audio.decodeAudioData(a))
     .then(buffer => ({ buffer, zero: file.startsWith('esposizione') ? s.musicZero(buffer.getChannelData(0), buffer.sampleRate) : 0 })));
@@ -137,7 +139,7 @@ async function start() {
   stopSound();
   timeline = null; wanted = null;
   setPaused(false);
-  $('#btn-next').hidden = true;
+  $('#btn-next').hidden = $('#btn-altra').hidden = true;
   if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPad e iPhone: si sente anche in modalita' silenziosa
   if (!audio) audio = new AudioCtx();
   audio.resume(); // dentro il tocco
@@ -164,11 +166,30 @@ async function start() {
   }
 }
 
+// ---- lo schermo resta acceso finche' si gioca: le linee si seguono in aria, senza toccare ----
+let sveglio = false, chiedendo = false, blocco = null;
+/** Chiede o lascia il blocco solo quando si cambia idea; il browser lo toglie da se' se la pagina si nasconde. */
+function veglia(on) {
+  if (on === sveglio) return;
+  sveglio = on;
+  if (on) chiedi(); else { blocco?.release().catch(() => {}); blocco = null; }
+}
+async function chiedi() {
+  if (chiedendo || !navigator.wakeLock) return; // mai due insieme
+  chiedendo = true;
+  try {
+    const l = await navigator.wakeLock.request('screen');
+    if (sveglio) blocco = l; else l.release().catch(() => {}); // nel frattempo non serve piu'
+  } catch { /* rifiutato: si gioca lo stesso */ }
+  chiedendo = false;
+}
+
 function setPaused(p) {
   paused = p;
   $('#btn-pause').setAttribute('aria-label', p ? T.riprendi : T.pausa);
   $('#pause-icon').setAttribute('d', p ? 'M15 10 38 24 15 38z' : 'M17 11v26M31 11v26');
   if (audio) p ? audio.suspend() : audio.resume();
+  if (p) veglia(false); // alla ripresa lo richiede frame()
 }
 
 // ---- modalita' classe: fondo scuro e schermo intero, per la lavagna ----
@@ -218,14 +239,17 @@ function drawTrails(time) {
 
 function frame() {
   raf = requestAnimationFrame(frame);
+  const finita = !!timeline && now() >= timeline.duration;
+  veglia(!paused && !finita);
   resize();
   if (!canvas.width || !canvas.height) return;
   if (timeline) {
     const t = now();
     song.render(ctx, canvas.width, canvas.height, timeline, t, { dark: classe });
     const next = $('#btn-next');
-    next.hidden = !(t >= timeline.duration && mode !== 'practice');
+    next.hidden = !(finita && mode !== 'practice');
     next.textContent = mode === 'intro' ? T.allenati : T.ancora;
+    $('#btn-altra').hidden = !(finita && mode === 'orchestra');
   } else {
     ctx.fillStyle = classe ? PAPER_DARK : PAPER;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -250,6 +274,7 @@ function open(m) {
 function stopGame() {
   run++; stopSound(); timeline = null; wanted = null; setPaused(false);
   cancelAnimationFrame(raf); trails.clear(); done.length = 0;
+  veglia(false);
 }
 function goHome() {
   screen(home); title();
@@ -265,13 +290,6 @@ function goList() {
   head.querySelector('span').textContent = b.querySelector('span').textContent;
   scrollTo(0, 0);
 }
-function back() {
-  stopGame();
-  if (list) goList(); else goHome();
-  look();
-  fullScreen(false);
-  if (list) $(`[data-brano=${slug}]`).focus();
-}
 function marks() {
   for (const b of tools.querySelectorAll('[data-form]')) {
     b.setAttribute('aria-pressed', +b.dataset.form === form);
@@ -282,39 +300,81 @@ function marks() {
 }
 /** Dentro il tocco: chi era in modalita' classe torna a schermo intero. */
 const enter = () => { open(mode); if (classe) fullScreen(true); };
+/** Canzone nuova: niente resta della vecchia. */
+function scegli(b) {
+  if (b === slug) return;
+  slug = b; song = null; form = null; speeds = {};
+  $('#forms').replaceChildren();
+}
+
+// ---- tasto Indietro: comanda la cronologia, un passo per schermata (home, canzoni, gioco), stesso indirizzo ----
+const passo = v => ({ v, mode, brano: slug });
+history.scrollRestoration = 'manual';
+history.replaceState(passo('home'), '');
+let inViaggio = false; // un secondo tocco sulla freccia, prima che la schermata cambi, uscirebbe dal sito
+function indietro() {
+  if (inViaggio) return;
+  inViaggio = true;
+  history.back();
+}
+/** Mostra la schermata del passo in cui si e' arrivati. */
+function mostra(p) {
+  inViaggio = false;
+  let v = p?.v ?? 'home';
+  if (v === 'game') {
+    if (audio) { mode = p.mode; scegli(p.brano); enter(); return; }
+    // l'audio si sblocca solo con un tocco: si torna al passo prima (le canzoni, o la home della canzone)
+    history.back(); return;
+  }
+  const dalGioco = !stage.hidden;
+  if (dalGioco) stopGame(); else if (v === 'list') mode = p.mode;
+  if (v === 'list' && list) {
+    goList();
+    look();
+    if (dalGioco) { history.replaceState(passo('list'), ''); $(`[data-brano=${slug}]`).focus(); } // dopo Allenati l'attivita' e' cambiata
+    else list.querySelector('h2').focus();
+  } else { goHome(); look(); }
+  fullScreen(false);
+}
+addEventListener('popstate', e => mostra(e.state));
+// pagina ripresa dalla memoria del browser (dopo "Un'altra canzone"): si rimette la schermata del suo passo
+addEventListener('pageshow', e => { if (e.persisted) mostra(history.state); });
 
 setLang(lang);
 if (!AudioCtx) { $('.choices').hidden = true; $('#senza-audio').hidden = false; }
 for (const b of home.querySelectorAll('[data-lang]')) b.addEventListener('click', () => {
   setLang(b.dataset.lang);
   try { localStorage.setItem('lingua', lang); } catch { /* navigazione privata */ }
-  const u = new URL(location); u.searchParams.delete('lang'); history.replaceState(null, '', u);
+  const u = new URL(location); u.searchParams.delete('lang'); history.replaceState(history.state, '', u);
 });
 for (const b of home.querySelectorAll('[data-mode]')) b.addEventListener('click', () => {
   mode = b.dataset.mode;
-  if (!list) return enter();
+  if (!list) { enter(); history.pushState(passo('game'), ''); return; }
   goList();
   list.querySelector('h2').focus();
+  history.pushState(passo('list'), '');
 });
 for (const b of document.querySelectorAll('[data-brano]')) b.addEventListener('click', () => {
-  if (b.dataset.brano !== slug) { // canzone nuova: niente resta della vecchia
-    slug = b.dataset.brano; song = null; form = null; speeds = {};
-    $('#forms').replaceChildren();
-  }
+  scegli(b.dataset.brano);
   enter();
+  history.pushState(passo('game'), '');
 });
-$('#btn-indietro')?.addEventListener('click', goHome);
+$('#btn-indietro')?.addEventListener('click', indietro);
 tools.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.form) form = +b.dataset.form; else speeds[mode] = +b.dataset.speed;
   marks(); start();
 });
-$('#btn-home').addEventListener('click', back);
+$('#btn-home').addEventListener('click', indietro);
 $('#btn-restart').addEventListener('click', start);
 $('#btn-pause').addEventListener('click', () => setPaused(!paused));
 $('#btn-classe').addEventListener('click', () => setClasse(!classe));
-$('#btn-next').addEventListener('click', () => open(mode === 'intro' ? 'practice' : mode));
+$('#btn-next').addEventListener('click', () => {
+  open(mode === 'intro' ? 'practice' : mode);
+  history.replaceState(passo('game'), ''); // stesso passo: Indietro non si allunga
+});
+$('#btn-altra').addEventListener('click', () => { if (list) indietro(); else location.replace(`../?lang=${lang}`); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !stage.hidden) setPaused(true); });
 // la canzone di una pagina e' gia' scelta: si prepara subito
 if (!list) loadSong(slug).then(s => { useSong(s); return durations(s); }).catch(() => {});
