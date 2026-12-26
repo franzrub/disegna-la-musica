@@ -2,17 +2,17 @@
 import { SCREENS, DEMO } from './score.js';
 import { TESTI } from './lingue.js';
 import { forza } from './forza.js';
+import { BLU, ROSSO, GIALLO, CHIARI } from './colori.js';
 
 const LIGHT = { paper: '#fbf2dc', todo: '#ada28c', ink: '#4a3b2a', grain: 'rgba(150,120,70,0.13)', c: x => x };
 // modalita' classe: fondo scuro e linee accese, da vedere bene dall'ultimo banco
-const BRIGHT = { '#e2452f': '#ff7561', '#1877c9': '#5cb8ff', '#23924a': '#55d683', '#8a3fb5': '#cf9bff', '#e8780c': '#ffa53d', '#d63a78': '#ff86b6', '#0f8b8d': '#45d6d6', '#b07a00': '#f5cb45' };
-const DARK = { paper: '#14203a', todo: '#71809f', ink: '#f4ead2', grain: 'rgba(255,255,255,0.05)', c: x => BRIGHT[x] ?? x };
+const DARK = { paper: '#14203a', todo: '#71809f', ink: '#f4ead2', grain: 'rgba(255,255,255,0.05)', c: x => CHIARI[x] ?? x };
 let P = LIGHT; // colori in uso: li sceglie render() a ogni fotogramma
 const INK = '#4a3b2a';
 // Spessore della linea: sottile quando la musica e' piano, grossa quando e' forte
 export const WIDE = 1.45, THIN = 0.7;
 const FONT = '"Comic Neue", "Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif';
-const PARTY = ['#e2452f', '#1877c9', '#23924a', '#8a3fb5', '#e8780c', '#d63a78', '#f2b705'];
+const PARTY = [ROSSO, BLU, GIALLO, ROSSO, ROSSO, BLU, GIALLO];
 export const HAND = 0.22;
 export const PREVIEW = 2.3; // secondi di anticipo del prossimo disegno
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -125,8 +125,8 @@ function crayon(ctx, s, k, color, lw) {
 function glow(ctx, [x, y], r) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.35, 'rgba(255,236,120,0.9)');
-  g.addColorStop(1, 'rgba(255,215,60,0)');
+  g.addColorStop(0.35, 'rgba(246,185,10,0.9)');
+  g.addColorStop(1, 'rgba(246,185,10,0)');
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
 }
@@ -134,7 +134,7 @@ function sunExtras(ctx, sun, color, k, lw) {
   if (k <= 0) return;
   ctx.save();
   ctx.globalAlpha = k;
-  ctx.fillStyle = '#ffd23f';
+  ctx.fillStyle = P.c(GIALLO);
   ctx.beginPath(); ctx.arc(sun.c[0], sun.c[1], Math.max(0, sun.r - lw * 0.42), 0, 7); ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = lw * 0.6;
   for (let i = 0; i < 9; i++) {
@@ -186,7 +186,7 @@ export function drawHand(ctx, x, y, size, angle = 0.62) {
   ctx.fillStyle = '#ffe9d8';
   ctx.beginPath(); ctx.ellipse(0, 22, 11, 15, 0, 0, 7); ctx.fill();
   // polsino
-  ctx.fillStyle = '#1877c9'; ctx.lineWidth = 7;
+  ctx.fillStyle = P.c(BLU); ctx.lineWidth = 7;
   ctx.beginPath(); ctx.moveTo(-18, 214); ctx.lineTo(106, 214); ctx.lineTo(112, 268); ctx.lineTo(-24, 268); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
@@ -301,7 +301,7 @@ function avviso(ctx, w, h, id, lang, k, x, t) {
   ctx.save();
   ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, x0, cy - alto / 2, W, alto, alto * 0.3);
   ctx.fillStyle = P === DARK ? '#1f2f52' : '#fffaf0'; ctx.fill();
-  ctx.strokeStyle = '#f2b705'; ctx.lineWidth = alto * 0.055; ctx.stroke();
+  ctx.strokeStyle = P.c(ROSSO); ctx.lineWidth = alto * 0.055; ctx.stroke();
   // cambia mano: prima una, poi l'altra; tutte e due: si alzano insieme
   const cambio = ease((x - 0.35) / 0.2);
   for (const lato of [-1, 1]) {
@@ -329,7 +329,7 @@ function confetti(ctx, w, h, t, notes) {
   for (let i = 0; i < 70; i++) {
     const x = hash(i * 3 + 1) * w + Math.sin(t * 2 + i) * m * 0.02;
     const y = ((hash(i * 3 + 2) * 1.2 + t * (0.12 + hash(i * 3 + 3) * 0.18)) % 1.2 - 0.1) * h;
-    const c = PARTY[i % PARTY.length];
+    const c = P.c(PARTY[i % PARTY.length]);
     ctx.globalAlpha = ease(t / 0.3);
     if (notes && i % 5 === 0) note(ctx, x, y, m * 0.07, c);
     else {
@@ -366,10 +366,10 @@ function title(ctx, w, h, seg, local, T) {
   const s = measure(wave), lw = m * 0.04;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   trace(ctx, s, 1); ctx.strokeStyle = P.todo; ctx.lineWidth = lw; ctx.stroke();
-  crayon(ctx, s, k, P.c('#8a3fb5'), lw);
+  crayon(ctx, s, k, P.c(ROSSO), lw);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, w * (0.05 + 0.9 * k), h); ctx.clip();
-  words(ctx, lines, w / 2, h * 0.38, m * 0.15, ['#1877c9', '#8a3fb5'], w * 0.86);
+  words(ctx, lines, w / 2, h * 0.38, m * 0.15, [BLU, ROSSO], w * 0.86);
   ctx.restore();
   if (k < 1) glow(ctx, pointAt(s, k), lw * 1.3);
 }
@@ -380,12 +380,101 @@ function applauso(ctx, x, y, s, t, color) {
   const k = (t % 0.59) / 0.59;
   mani(ctx, x, y, s, Math.sin(Math.PI * k), color, clamp(1 - k / 0.6));
 }
-/** Apertura senza parole: nome del brano, autore e le mani che battono, tutto visibile dal primo fotogramma. */
+/** Apertura senza parole (5 s): il nome del brano in alto e un bambino che fa vedere che cosa fare.
+ *  Prima, di spalle, segue in aria la linea che si colora; poi si gira e batte le mani insieme ai pallini. */
 function apertura(ctx, w, h, local, film) {
   const m = Math.min(w, h);
-  words(ctx, [film.nome], w / 2, h * 0.17, m * 0.25, ['#1877c9'], w * 0.9);
-  words(ctx, [film.autore], w / 2, h * 0.35, m * 0.095, ['#8a3fb5'], w * 0.9);
-  applauso(ctx, w / 2, h * 0.73, m * 0.25, local, '#e2452f');
+  words(ctx, [film.nome], w / 2, h * 0.15, m * 0.22, [BLU], w * 0.9);
+  words(ctx, [film.autore], w / 2, h * 0.305, m * 0.085, [ROSSO], w * 0.9);
+  ctx.save();
+  ctx.translate(w / 2 - 960 * h / 1080, 0); ctx.scale(h / 1080, h / 1080);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (local < GIRO) diSpalle(ctx, local); else diFronte(ctx, local, film.battiti);
+  ctx.restore();
+}
+/** Secondo in cui il bambino si gira: un taglio secco. */
+export const GIRO = 2.75;
+const forma = (ctx, colore, disegna) => { ctx.beginPath(); disegna(); ctx.closePath(); ctx.fillStyle = colore; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(); };
+/** Gomito di un braccio con due pezzi lunghi L, dalla parte di lato (-1 sinistra, 1 destra). */
+function gomito(a, b, L, lato) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), su = Math.sqrt(Math.max(0, L * L - d * d / 4)) / d;
+  const verso = Math.sign(dx - dy * lato) || 1; // in fuori e in basso
+  return [(a[0] + b[0]) / 2 - dy * su * verso, (a[1] + b[1]) / 2 + dx * su * verso];
+}
+/** Braccio con un solo gomito: contorno marrone e manica. */
+function braccio(ctx, ...punti) {
+  for (const [colore, spessore] of [[INK, 74], [ROSSO, 60]]) {
+    ctx.strokeStyle = colore; ctx.lineWidth = spessore; ctx.beginPath(); ctx.moveTo(...punti[0]);
+    for (const p of punti.slice(1)) ctx.lineTo(...p);
+    ctx.stroke();
+  }
+}
+/** Disegnato in 1920 x 1080. Il braccio e' sempre lungo uguale: per arrivare lontano il bambino si sposta e si piega. */
+function diSpalle(ctx, t) {
+  // la linea, larga mezzo schermo, sta lontana: il dito la segue da sotto e non la tocca mai
+  const via = measure(Array.from({ length: 101 }, (_, i) => [500 + 920 * i / 100, 485 - 52 * Math.sin(i / 100 * Math.PI * 2)]));
+  const k = ease((t - 0.5) / (GIRO - 0.6)), punto = pointAt(via, k), su = ease(t / 0.5);
+  trace(ctx, via, 1); ctx.strokeStyle = '#ada28c'; ctx.lineWidth = 56; ctx.stroke();
+  crayon(ctx, via, k, BLU, 56);
+  glow(ctx, punto, 62);
+  const S = 220, ang = 0.15 + 0.25 * k, c = Math.cos(ang), s = Math.sin(ang), qx = 44 * S / 270, qy = 241 * S / 270;
+  const meta = [punto[0] + qx * c - qy * s, punto[1] + 110 + qx * s + qy * c];
+  const dx = 60 + 140 * k, X = meta[0] - dx - 142, piega = (dx - 130) / 70 * 0.06;
+  const gira = ([x, y]) => [X + (x - X) * Math.cos(piega) - (y - 1150) * Math.sin(piega), 1150 + (x - X) * Math.sin(piega) + (y - 1150) * Math.cos(piega)];
+  const spalla = gira([X + 142, 955]);
+  const polso = lerp([spalla[0] + 215, spalla[1] + 45], meta, su), a = lerp([0.9, 0], [ang, 0], su)[0];
+  ctx.save();
+  braccio(ctx, gira([X - 142, 955]), gira([X - 215, 1030]), gira([X - 205, 1160]));
+  braccio(ctx, spalla, gomito(spalla, polso, 172, 1), polso);
+  drawHand(ctx, polso[0] - (qx * Math.cos(a) - qy * Math.sin(a)), polso[1] - (qx * Math.sin(a) + qy * Math.cos(a)), S, a);
+  ctx.translate(X, 1150); ctx.rotate(piega); ctx.translate(-X, -1150);
+  forma(ctx, ROSSO, () => { ctx.moveTo(X - 185, 1180); ctx.quadraticCurveTo(X - 185, 918, X - 85, 908); ctx.lineTo(X + 85, 908); ctx.quadraticCurveTo(X + 185, 918, X + 185, 1180); });
+  forma(ctx, '#ffcf9f', () => ctx.rect(X - 37, 860, 74, 58));
+  for (const lato of [-1, 1]) forma(ctx, '#ffcf9f', () => ctx.ellipse(X + lato * 117, 818, 21, 30, 0, 0, 7));
+  forma(ctx, '#ffcf9f', () => ctx.arc(X, 798, 121, 0, 7));
+  forma(ctx, INK, () => { ctx.arc(X, 798, 122, Math.PI * 0.86, Math.PI * 2.14); ctx.quadraticCurveTo(X + 54, 908, X, 892); ctx.quadraticCurveTo(X - 54, 908, X + 122 * Math.cos(Math.PI * 0.86), 798 + 122 * Math.sin(Math.PI * 0.86)); });
+  ctx.restore();
+}
+/** Di fronte, al centro: batte le mani davanti al petto e i pallini si accendono insieme ai battiti. */
+function diFronte(ctx, t, battiti) {
+  const passo = battiti[1] - battiti[0];
+  let n = -1;
+  while (n + 1 < battiti.length && battiti[n + 1] <= t + 1e-6) n++;
+  // mani unite (a = 0) nell'istante di ogni battito
+  const a = n < 0 ? clamp((battiti[0] - t) / (passo / 2)) : Math.sin(Math.PI * clamp((t - battiti[n]) / passo));
+  const X = 960, y = 815, lampo = n >= 0 ? clamp(1 - (t - battiti[n]) / (passo * 0.6)) : 0;
+  battiti.forEach((_, i) => {
+    ctx.beginPath(); ctx.arc(X + (i - (battiti.length - 1) / 2) * 112, 1030, i === n ? 36 : 29, 0, 7);
+    ctx.fillStyle = i <= n ? ROSSO : '#fbf2dc'; ctx.fill();
+    ctx.strokeStyle = i <= n ? INK : '#ada28c'; ctx.lineWidth = 7; ctx.stroke();
+  });
+  ctx.save();
+  // un po' piu' grande, con la base ferma
+  ctx.translate(X, 1000); ctx.scale(1.08, 1.08); ctx.translate(-X, -1000);
+  forma(ctx, ROSSO, () => { ctx.moveTo(X - 158, 952); ctx.quadraticCurveTo(X - 168, 712, X - 70, 702); ctx.lineTo(X + 70, 702); ctx.quadraticCurveTo(X + 168, 712, X + 158, 952); });
+  forma(ctx, '#ffcf9f', () => ctx.rect(X - 34, 655, 68, 54));
+  for (const lato of [-1, 1]) forma(ctx, '#ffcf9f', () => ctx.ellipse(X + lato * 114, 580, 20, 28, 0, 0, 7));
+  forma(ctx, '#ffcf9f', () => ctx.arc(X, 565, 116, 0, 7));
+  // capelli: calotta con la frangia
+  forma(ctx, INK, () => { ctx.arc(X, 565, 117, Math.PI * 0.97, Math.PI * 2.03); ctx.quadraticCurveTo(X + 55, 505, X + 10, 510); ctx.quadraticCurveTo(X - 55, 535, X + 117 * Math.cos(Math.PI * 0.97), 565 + 117 * Math.sin(Math.PI * 0.97)); });
+  ctx.fillStyle = INK;
+  for (const lato of [-1, 1]) { ctx.beginPath(); ctx.arc(X + lato * 42, 578, 12, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(X, 594, 46, Math.PI * 0.22, Math.PI * 0.78); ctx.stroke();
+  for (const lato of [-1, 1]) {
+    const spalla = [X + lato * 132, 742], polso = [X + lato * (38 + 39 * a), 920];
+    braccio(ctx, spalla, gomito(spalla, polso, 116, lato), polso);
+  }
+  mani(ctx, X, y, 150, a, ROSSO, 0);
+  if (lampo > 0) {
+    // scintille ai lati delle mani, lontane dal viso
+    ctx.strokeStyle = ROSSO; ctx.lineWidth = 15; ctx.globalAlpha = Math.min(1, lampo * 1.6);
+    for (const lato of [-1, 1]) for (const g of [-0.45, 0, 0.45]) {
+      const r0 = 225 + 20 * (1 - lampo), r1 = r0 + 55, cx = Math.cos(g) * lato, cy = Math.sin(g);
+      ctx.beginPath(); ctx.moveTo(X + r0 * cx, y + r0 * cy); ctx.lineTo(X + r1 * cx, y + r1 * cy); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
 }
 /** Titolo dei video per imparare: come title(), con il nome del brano e l'autore. */
 function titoloBrano(ctx, w, h, seg, local, T, film) {
@@ -394,16 +483,16 @@ function titoloBrano(ctx, w, h, seg, local, T, film) {
   for (let i = 0; i <= 90; i++) wave.push([w * (0.1 + 0.8 * i / 90), h * 0.77 - Math.sin(i / 90 * Math.PI * 6) * m * 0.055]);
   const s = measure(wave);
   trace(ctx, s, 1); ctx.strokeStyle = P.todo; ctx.lineWidth = lw; ctx.stroke();
-  crayon(ctx, s, k, '#8a3fb5', lw);
-  words(ctx, [T.titolo.join(' ')], w / 2, h * 0.13, m * 0.1, ['#8a3fb5'], w * 0.86);
-  words(ctx, [film.nome], w / 2, h * 0.35, m * 0.25, ['#1877c9'], w * 0.9);
+  crayon(ctx, s, k, ROSSO, lw);
+  words(ctx, [T.titolo.join(' ')], w / 2, h * 0.13, m * 0.1, [ROSSO], w * 0.86);
+  words(ctx, [film.nome], w / 2, h * 0.35, m * 0.25, [BLU], w * 0.9);
   words(ctx, [film.autore], w / 2, h * 0.54, m * 0.095, [INK], w * 0.9);
   if (k < 1) glow(ctx, pointAt(s, k), lw * 1.3);
 }
 function finale(ctx, w, h, local, film) {
   const m = Math.min(w, h);
   confetti(ctx, w, h, local, true);
-  applauso(ctx, w / 2, h * 0.52, m * 0.36 * (0.6 + 0.4 * ease(local / 0.5)), local, '#e2452f');
+  applauso(ctx, w / 2, h * 0.52, m * 0.36 * (0.6 + 0.4 * ease(local / 0.5)), local, ROSSO);
   words(ctx, [film.credito], w / 2, h * 0.91, m * 0.038, [INK], w * 0.94);
 }
 /** «Cambia mano!» senza parole: una mano per lato, una freccia passa dalla prima alla seconda. In alto, lontano dal disegno. */
@@ -414,7 +503,7 @@ function cambioMuto(ctx, w, h, k, x, t) {
     const px = w / 2 + lato * w * 0.34, viva = lato < 0 ? 1 - cambio : cambio, su = viva * m * 0.008 * (1 + Math.sin(t * 6));
     ctx.save();
     ctx.beginPath(); ctx.arc(px, y, m * 0.128, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill();
-    ctx.strokeStyle = viva > 0.5 ? '#f2b705' : P.todo; ctx.lineWidth = m * (0.006 + 0.01 * viva); ctx.stroke();
+    ctx.strokeStyle = viva > 0.5 ? GIALLO : P.todo; ctx.lineWidth = m * (0.006 + 0.01 * viva); ctx.stroke();
     ctx.globalAlpha = 0.25 + 0.75 * viva;
     ctx.translate(px, y - S * 0.48 - su); ctx.scale(-lato, 1);
     drawHand(ctx, -S * 0.17, 0, S, 0);
@@ -428,7 +517,7 @@ function cambioMuto(ctx, w, h, k, x, t) {
   const f = ease((x - 0.2) / 0.35);
   if (f > 0) {
     const p = pointAt(freccia, f), q = pointAt(freccia, Math.max(0, f - 0.04)), g = Math.atan2(p[1] - q[1], p[0] - q[0]), r = m * 0.05;
-    for (const [color, extra] of [[INK, m * 0.012], ['#e8780c', 0]]) {
+    for (const [color, extra] of [[INK, m * 0.012], [ROSSO, 0]]) {
       ctx.strokeStyle = color; ctx.lineWidth = m * 0.022 + extra; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       trace(ctx, freccia, f); ctx.stroke();
       ctx.beginPath();
@@ -469,7 +558,7 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
       for (let i = 0; i < 8; i++) {
         // solo sopra la punta, per non coprire il dito
         const a = Math.PI * (1.08 + 0.84 * i / 7), r = m * (0.11 + 0.025 * Math.sin(local * 6 + i));
-        ctx.fillStyle = PARTY[i % PARTY.length];
+        ctx.fillStyle = P.c(PARTY[i % PARTY.length]);
         ctx.beginPath(); ctx.arc(x + r * Math.cos(a), y - m * 0.02 + r * Math.sin(a), m * 0.014, 0, 7); ctx.fill();
       }
     }
@@ -479,7 +568,7 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
   } else if (seg.type === 'party' || seg.type === 'bravi') {
     confetti(ctx, w, h, local, seg.type === 'bravi');
     const pop = 0.6 + 0.4 * ease(local / 0.5);
-    words(ctx, [seg.type === 'bravi' ? T.bravi : T.bene], w / 2, h * 0.5, m * 0.2 * pop, ['#e2452f'], w * 0.86);
+    words(ctx, [seg.type === 'bravi' ? T.bravi : T.bene], w / 2, h * 0.5, m * 0.2 * pop, [ROSSO], w * 0.86);
     if (seg.type === 'bravi') credit(ctx, w, h, T);
   } else {
     const u = songTime(seg, t);

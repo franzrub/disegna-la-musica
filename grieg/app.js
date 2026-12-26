@@ -1,12 +1,12 @@
 // La pagina principale sceglie prima l'attivita' e poi la canzone; le pagine delle canzoni (grieg/ ...) hanno gia' la loro.
 // Le scritte comuni stanno in lingue.js; tutto il resto si carica dalla cartella della canzone quando serve.
 import { PAGINA } from './lingue.js';
+import { BLU, ROSSO, CHIARI } from './colori.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#canvas'), ctx = canvas.getContext('2d');
 const home = $('#home'), list = $('#canzoni'), stage = $('#stage'), tools = $('#tools'), status = $('#status');
-const TRAIL = ['#e2452f', '#1877c9', '#23924a', '#8a3fb5', '#e8780c', '#d63a78'];
-const TRAIL_BRIGHT = ['#ff7561', '#5cb8ff', '#55d683', '#cf9bff', '#ffa53d', '#ff86b6']; // le stesse, accese per il fondo scuro
+const TRAIL = [ROSSO, BLU], TRAIL_BRIGHT = TRAIL.map(c => CHIARI[c]); // le stesse, accese per il fondo scuro
 const PAPER = '#fbf2dc', PAPER_DARK = '#14203a';
 const TRAIL_LIFE = 1100;
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -31,7 +31,7 @@ function cached(map, key, make) {
   }
   return map.get(key);
 }
-const MODULI = ['timeline', 'score', 'marker', 'draw', 'lingue'];
+const MODULI = ['colori', 'timeline', 'score', 'marker', 'draw', 'lingue'];
 let rotto = false; // un modulo che non si e' importato: il browser non lo riprova, serve ricaricare la pagina
 function loadSong(id) {
   return cached(songs, id, async () => {
@@ -44,7 +44,7 @@ function loadSong(id) {
       if (!r.ok && f !== 'base') throw new Error(f);
       await r.arrayBuffer();
     }));
-    const [tl, score, marker, draw, lingue] = await Promise.all(MODULI.map(f => import(`${dir}${f}.js`))).catch(e => { rotto = true; throw e; });
+    const [, tl, score, marker, draw, lingue] = await Promise.all(MODULI.map(f => import(`${dir}${f}.js`))).catch(e => { rotto = true; throw e; });
     return { ...marker, ...tl, dir, SCREENS: score.SCREENS, render: draw.render, T: lingue.PAGINA, NOMI_EN: lingue.NOMI_EN };
   });
 }

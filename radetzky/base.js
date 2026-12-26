@@ -78,10 +78,15 @@ export function pochiGesti(detto, cambi, { sfuma, youtube } = {}) {
   function buildTimeline(kind, dur, { form = ALLENA[0], speed, lang = 'it', film } = {}) {
     const b = builder(dur, lang);
     if (film === 'muto') {
-      // 2,488 s = titolo parlato italiano meno 30 fotogrammi: da li' in poi i disegni cadono sugli stessi fotogrammi
-      b.scene('title', null, { min: 2.488 });
+      // 4,988 s = titolo parlato italiano (3,488) piu' 45 fotogrammi: da li' in poi i disegni cadono sugli stessi fotogrammi
+      b.scene('title', null, { min: 4.988 });
       brano(b, dur, lang, ORCHESTRA_SPEED);
       b.scene('bravi', null, { min: 4 });
+      // quattro battiti di mani nell'apertura, alla distanza dei battiti della marcia: si vedono e si sentono (video.mjs)
+      const battiti = [0, 1, 2, 3].map(i => 3 + i * youtube.passo);
+      const tl = b.done();
+      tl.events.unshift(...battiti.map(t => ({ t, kind: 'clap', file: 'clap' })));
+      return { ...tl, film: { ...youtube, tipo: film, battiti } };
     } else if (kind === 'practice') gesto(b, form, speed ?? PRACTICE_SPEED);
     else if (kind === 'orchestra') { brano(b, dur, lang, speed ?? ORCHESTRA_SPEED); b.scene('bravi', 'bravi', { min: 3 }); }
     else {

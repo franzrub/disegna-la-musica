@@ -1,10 +1,10 @@
 // Grieg, Il mattino. Pochi gesti da direttore, ampi e lenti, uno alla volta. Formato come web/score.js.
 // Forma in battiti (due per battuta): 0, 8, 16 melodia; 24 cresce; 40 il sole sorge (forte); 48 l'orchestra canta; 60 si spegne;
 // 66 quattro ondate dell'orchestra; 98 calma; 110 torna la melodia; 126 fine.
+import { BLU, ROSSO } from './colori.js';
 import { BATTITI as T } from './tempi.js';
 const S = (a, b, path, extra) => ({ t0: a, t1: b, path, ...extra });
 const fn = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
-const PINK = '#d63a78', BLUE = '#1877c9', GREEN = '#23924a', ORANGE = '#e8780c', PURPLE = '#8a3fb5', RED = '#e2452f';
 const X = 800, Y = 400, END = 173;
 
 // Le onde: il braccio scende e risale come la melodia, un'onda per battuta
@@ -22,17 +22,17 @@ const triangle = (b, d) => { const p = [[250, 700], [800, 80], [1350, 700], [250
 const EN = { 'Le onde': 'The waves', 'Cresci': 'Grow', 'Cala': 'Fade', 'Il sole': 'The sun', 'Il cuore': 'The heart', 'Il triangolo': 'The triangle' };
 const screen = (name, at, color, strokes, extra = {}) => ({ name, at, color, strokes, ...extra });
 export const SCREENS = [
-  ...[0, 8, 16].map((b, i) => screen('Le onde', b, BLUE, waves(b, 4, 300 + 50 * i), { again: i > 0 })),
+  ...[0, 8, 16].map((b, i) => screen('Le onde', b, BLU, waves(b, 4, 300 + 50 * i), { again: i > 0 })),
   // < e > seguono il volume misurato: cresce 24-32, cala 32-36, cresce 36-40; cala 60-64, cresce 64-66; cresce 98-104, cala 104-110
-  screen('Cresci', 24, GREEN, less(24, 28, 700, 360)), screen('Cresci', 28, GREEN, less(28, 32, 950, 500), { again: true }),
-  screen('Cala', 32, PINK, more(32, 36, 950, 500)), screen('Cresci', 36, GREEN, less(36, 40, 1300, 680)),
-  screen('Il sole', 40, ORANGE, sun(T[40], T[48])),
-  ...[48, 52, 56].map((b, i) => screen('Il cuore', b, RED, heart(b), { again: i > 0 })),
-  screen('Cala', 60, PINK, more(60, 64, 1300, 680)), screen('Cresci', 64, GREEN, less(64, 66, 700, 360)),
-  ...[66, 74, 82, 90].map((b, i) => screen('Il triangolo', b, PURPLE, triangle(b, i % 2 ? -1 : 1))),
-  screen('Cresci', 98, GREEN, less(98, 104, 1200, 620)), screen('Cala', 104, PINK, more(104, 110, 1200, 620)),
-  ...[110, 118].map((b, i) => screen('Le onde', b, BLUE, waves(b, 4, 400), { again: i > 0 })),
-  screen('Il sole', 126, ORANGE, sun(T[126], T[135])),
+  screen('Cresci', 24, ROSSO, less(24, 28, 700, 360)), screen('Cresci', 28, ROSSO, less(28, 32, 950, 500), { again: true }),
+  screen('Cala', 32, BLU, more(32, 36, 950, 500)), screen('Cresci', 36, ROSSO, less(36, 40, 1300, 680)),
+  screen('Il sole', 40, BLU, sun(T[40], T[48])),
+  ...[48, 52, 56].map((b, i) => screen('Il cuore', b, ROSSO, heart(b), { again: i > 0 })),
+  screen('Cala', 60, BLU, more(60, 64, 1300, 680)), screen('Cresci', 64, ROSSO, less(64, 66, 700, 360)),
+  ...[66, 74, 82, 90].map((b, i) => screen('Il triangolo', b, BLU, triangle(b, i % 2 ? -1 : 1))),
+  screen('Cresci', 98, ROSSO, less(98, 104, 1200, 620)), screen('Cala', 104, BLU, more(104, 110, 1200, 620)),
+  ...[110, 118].map((b, i) => screen('Le onde', b, BLU, waves(b, 4, 400), { again: i > 0 })),
+  screen('Il sole', 126, BLU, sun(T[126], T[135])),
 ];
 SCREENS.forEach((s, i) => { s.id = i + 1; s.en = EN[s.name]; s.allena = [16, 36, 40, 48, 60, 66].includes(s.at); s.bars = [s.at, s.at]; s.show = i ? s.strokes[0].t0 - 0.12 : 0; s.from = s.strokes[0].t0 - 0.08; });
 SCREENS.forEach((s, i) => {
@@ -41,4 +41,4 @@ SCREENS.forEach((s, i) => {
   s.to = next ? next.strokes[0].t0 - 0.03 : END + 1.5;
 });
 export const SONG = { from: 0, to: 175 };
-export const DEMO = { color: PINK, path: fn(40, k => [150 + 1300 * k, 600 - 1600 * k * (1 - k)]) };
+export const DEMO = { color: BLU, path: fn(40, k => [150 + 1300 * k, 600 - 1600 * k * (1 - k)]) };

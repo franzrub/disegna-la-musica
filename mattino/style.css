@@ -1,4 +1,4 @@
-/* tre colori soli, piu' il fondo: blu (anche scritte e bordi), rosso, giallo. I disegni nel gioco hanno i loro. */
+/* tre colori soli, piu' il fondo: blu (anche scritte e bordi), rosso, giallo. Gli stessi di colori.js. */
 /* Lo stesso carattere su tutti i dispositivi: Comic Neue, servito da questo sito (licenza in font/OFL.txt). */
 @font-face { font-family: "Comic Neue"; font-style: normal; font-weight: 400; font-display: swap; src: url("font/comicneue-regular.woff2") format("woff2"); }
 @font-face { font-family: "Comic Neue"; font-style: normal; font-weight: 700; font-display: swap; src: url("font/comicneue-bold.woff2") format("woff2"); }
@@ -8,7 +8,7 @@ html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink
 [hidden] { display: none !important; }
 button { font: inherit; font-weight: bold; color: var(--ink); background: #fffaf0; border: 4px solid var(--ink); border-radius: 22px 18px 24px 16px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; min-width: 48px; min-height: 48px; touch-action: manipulation; }
 button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
-button:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
+button:focus-visible { outline: 5px solid var(--focus, var(--red)); outline-offset: 3px; }
 svg { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 #home { overflow-x: clip; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; gap: 8px; }
 h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 5rem); line-height: 1.05; text-align: center; color: var(--blue); }
@@ -56,13 +56,13 @@ h1 b { font-weight: inherit; }
 .pagine { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 20px; font-size: 1rem; }
 footer .pagine a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 /* modalita' classe (solo durante il gioco): fondo scuro, linee accese */
-.scuro { --paper: #14203a; --ink: #f4ead2; color-scheme: dark; }
+.scuro { --paper: #14203a; --ink: #f4ead2; --focus: #ffc933; color-scheme: dark; }
 .scuro button:not(.big) { background: #24345a; box-shadow: 0 5px 0 #7d8ab0; }
 .scuro button:not(.big):active { box-shadow: 0 1px 0 #7d8ab0; }
 .scuro .controls button[aria-pressed="true"] { background: var(--ink); color: #14203a; }
-.scuro #tools button[aria-pressed="true"] { background: #f2b705; color: #14203a; }
+.scuro #tools button[aria-pressed="true"] { background: #ffc933; color: #14203a; }
 .scuro #forms button { background: #fffaf0; color: #4a3b2a !important; border-color: var(--forma); box-shadow: 0 5px 0 var(--forma); }
-.scuro #forms button[aria-pressed="true"] { background: #f2b705; border-color: #f4ead2; }
+.scuro #forms button[aria-pressed="true"] { background: #ffc933; border-color: #f4ead2; }
 /* crediti in fondo alla home; i margini automatici tengono il gioco al centro */
 .lingue { margin-top: auto; }
 footer { margin-top: auto; padding-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 640px; text-align: center; font-size: 0.875rem; line-height: 1.35; }
@@ -75,7 +75,7 @@ footer p { margin: 4px 0 0; }
 .tutte { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding: 4px 18px; border: 3px solid var(--ink); border-radius: 22px; background: #fffaf0; color: var(--ink); font-weight: bold; text-decoration: none; }
 /* sul telefono in piedi ci sta anche il collegamento in fondo */
 @media (max-width: 520px) { #home.di-brano { padding-top: 14px; } .di-brano .lingue { margin-bottom: 8px; } .di-brano .squiggle { margin-bottom: 0; } .di-brano .canzone { margin-bottom: 4px; } .di-brano .choices { gap: 12px; } .di-brano .choices .big { padding-block: 10px; } .di-brano .tutte { margin-top: 12px; } }
-.tutte:focus-visible, footer a:focus-visible, summary:focus-visible { outline: 5px solid #f2b705; outline-offset: 3px; }
+.tutte:focus-visible, footer a:focus-visible, summary:focus-visible { outline: 5px solid var(--focus, var(--red)); outline-offset: 3px; }
 /* scelta della canzone: tre carte sopra e tre sotto, sul telefono una per riga */
 #canzoni { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 14px 16px 20px; gap: 12px; }
 .testa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: min(900px, 100%); }
