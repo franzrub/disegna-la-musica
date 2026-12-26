@@ -236,4 +236,6 @@ for (const b of $$('[data-colorare]')) b.addEventListener('click', () => {
   for (const o of $$('[data-colorare]')) o.setAttribute('aria-pressed', o === b);
   mappa();
 });
-$('#stampa').addEventListener('click', () => window.print());
+// Si stampa con il carattere giusto: lo si aspetta, ma non piu' di 3 secondi.
+const carattere = () => Promise.race([Promise.all(['400', '700'].map(p => document.fonts?.load(`${p} 20px "Comic Neue"`))), new Promise(r => setTimeout(r, 3000))]).catch(() => {});
+$('#stampa').addEventListener('click', () => carattere().then(() => window.print()));

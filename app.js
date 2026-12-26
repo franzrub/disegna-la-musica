@@ -10,6 +10,8 @@ const TRAIL_BRIGHT = ['#ff7561', '#5cb8ff', '#55d683', '#cf9bff', '#ffa53d', '#f
 const PAPER = '#fbf2dc', PAPER_DARK = '#14203a';
 const TRAIL_LIFE = 1100;
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
+// Il carattere delle scritte disegnate si chiede subito. Non si aspetta: il disegno si rifa' di continuo, e senza si gioca lo stesso.
+document.fonts?.load('bold 20px "Comic Neue"').catch(() => {});
 
 let audio = null, timeline = null;
 // slug: la canzone scelta; song: i suoi moduli, quando sono arrivati. Le pagine delle canzoni ne hanno una sola, quella della cartella.

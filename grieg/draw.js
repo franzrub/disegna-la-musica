@@ -11,7 +11,7 @@ let P = LIGHT; // colori in uso: li sceglie render() a ogni fotogramma
 const INK = '#4a3b2a';
 // Spessore della linea: sottile quando la musica e' piano, grossa quando e' forte
 export const WIDE = 1.45, THIN = 0.7;
-const FONT = '"Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif';
+const FONT = '"Comic Neue", "Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif';
 const PARTY = ['#e2452f', '#1877c9', '#23924a', '#8a3fb5', '#e8780c', '#d63a78', '#f2b705'];
 export const HAND = 0.22;
 export const PREVIEW = 2.3; // secondi di anticipo del prossimo disegno

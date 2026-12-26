@@ -1,7 +1,10 @@
 /* Le due pagine da stampare: scheda.html e insegnanti.html. Stessi colori del gioco, carta bianca in stampa. */
+/* Lo stesso carattere su tutti i dispositivi: Comic Neue, servito da questo sito (licenza in font/OFL.txt). */
+@font-face { font-family: "Comic Neue"; font-style: normal; font-weight: 400; font-display: swap; src: url("font/comicneue-regular.woff2") format("woff2"); }
+@font-face { font-family: "Comic Neue"; font-style: normal; font-weight: 700; font-display: swap; src: url("font/comicneue-bold.woff2") format("woff2"); }
 :root { --paper: #fbf2dc; --ink: #4a3b2a; --blue: #13649f; --viola: #7b35a3; }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Comic Neue", "Chalkboard SE", "Comic Sans MS", "Marker Felt", system-ui, sans-serif; }
 [hidden] { display: none !important; }
 .barra { max-width: 794px; margin: 0 auto; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .barra a { display: inline-block; min-height: 32px; padding: 5px 2px; color: var(--blue); font-weight: bold; }
