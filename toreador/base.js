@@ -27,6 +27,21 @@ const TAIL = 0.4;
 const AVVISO = 3; // secondi di anticipo dell'avviso «Cambia mano!»
 const EIGHTH = 0.1875; // secondi nella registrazione
 
+/** Video muto per YouTube: quattro suoni nell'apertura, al passo del brano. Battiti di mani (Radetzky, si vedono e si
+ *  sentono) oppure, con youtube.gesto, tocchi leggeri mentre il bambino disegna quel gesto. */
+function apriMuto(tl, youtube, speed) {
+  const { gesto, passo, tratti = 1 } = youtube;
+  if (!gesto) {
+    const battiti = [0, 1, 2, 3].map(i => 3 + i * passo);
+    tl.events.unshift(...battiti.map(t => ({ t, kind: 'clap', file: 'clap' })));
+    return { ...tl, film: { ...youtube, tipo: 'muto', battiti } };
+  }
+  const battiti = [0, 1, 2, 3].map(i => 2.9 + i * passo / speed);
+  tl.events.unshift(...battiti.map(t => ({ t, kind: 'tick', file: 'tick' })));
+  const k = SCREENS.find(s => s.name === gesto).strokes.slice(0, tratti);
+  return { ...tl, film: { ...youtube, tipo: 'muto', tratti, battiti, dura: Math.min((k.at(-1).t1 - k[0].t0) / speed, 2) } };
+}
+
 export function builder(dur, lang) {
   const segments = [], events = [];
   let t = 0;
@@ -60,7 +75,8 @@ export function builder(dur, lang) {
  *  Carlotta parla pochissimo: solo il nome del gesto (detto: disegno -> voce).
  *  I cambi di mano si vedono e non si sentono (cambi: [[secondo della registrazione, avviso]], vedi AVVISI in draw.js).
  *  sfuma: secondi di dissolvenza in fondo al brano intero, per le registrazioni tagliate prima della fine.
- *  youtube: { nome, autore, credito, file }, per i soli video di YouTube (buildTimeline con film); la pagina non lo usa. */
+ *  youtube: { nome, autore, credito, passo }, per i soli video di YouTube (buildTimeline con film); la pagina non lo usa.
+ *  Con gesto (nome di un disegno di SCREENS) nell'apertura il bambino lo disegna di fronte; senza, batte le mani. */
 export function pochiGesti(detto, cambi, { sfuma, youtube } = {}) {
   const PRACTICE_SPEED = 0.75, ORCHESTRA_SPEED = 1;
   const ALLENA = SCREENS.filter(s => s.allena).map(s => s.id);
@@ -82,11 +98,7 @@ export function pochiGesti(detto, cambi, { sfuma, youtube } = {}) {
       b.scene('title', null, { min: 4.988 });
       brano(b, dur, lang, ORCHESTRA_SPEED);
       b.scene('bravi', null, { min: 4 });
-      // quattro battiti di mani nell'apertura, alla distanza dei battiti della marcia: si vedono e si sentono (video.mjs)
-      const battiti = [0, 1, 2, 3].map(i => 3 + i * youtube.passo);
-      const tl = b.done();
-      tl.events.unshift(...battiti.map(t => ({ t, kind: 'clap', file: 'clap' })));
-      return { ...tl, film: { ...youtube, tipo: film, battiti } };
+      return apriMuto(b.done(), youtube, ORCHESTRA_SPEED);
     } else if (kind === 'practice') gesto(b, form, speed ?? PRACTICE_SPEED);
     else if (kind === 'orchestra') { brano(b, dur, lang, speed ?? ORCHESTRA_SPEED); b.scene('bravi', 'bravi', { min: 3 }); }
     else {
@@ -120,9 +132,15 @@ function orchestra(b, speed) {
 }
 
 /** kind: 'intro' | 'practice' | 'orchestra' | 'video' (tutto) | 'impara' e 'suona' (i due video per YouTube). dur: durate delle voci in secondi. */
-export function buildTimeline(kind, dur, { form = 1, speed, lang = 'it' } = {}) {
+export function buildTimeline(kind, dur, { form = 1, speed, lang = 'it', film } = {}) {
   const b = builder(dur, lang);
-  if (kind === 'intro') intro(b);
+  if (film === 'muto') {
+    // video per YouTube senza voce e senza parole
+    b.scene('title', null, { min: 4.988 });
+    b.play('song', ORCHESTRA_SPEED, false, null);
+    b.scene('bravi', null, { min: 4 });
+    return apriMuto(b.done(), YOUTUBE_BEETHOVEN, ORCHESTRA_SPEED);
+  } else if (kind === 'intro') intro(b);
   else if (kind === 'practice') practiceForm(b, form, speed ?? PRACTICE_SPEED);
   else if (kind === 'orchestra') orchestra(b, speed ?? ORCHESTRA_SPEED);
   else if (kind === 'impara') {
@@ -138,8 +156,11 @@ export function buildTimeline(kind, dur, { form = 1, speed, lang = 'it' } = {}) 
     for (const f of VIDEO_PRACTICE) practiceForm(b, f, PRACTICE_SPEED);
     orchestra(b, ORCHESTRA_SPEED);
   }
-  return b.done();
+  return film ? { ...b.done(), film: { ...YOUTUBE_BEETHOVEN, tipo: film } } : b.done();
 }
+/** Solo per i video di YouTube di Beethoven: vedi youtube in pochiGesti. */
+const YOUTUBE_BEETHOVEN = { lufs: -15, nome: 'Beethoven 5', autore: 'Ludwig van Beethoven', credito: 'Ludwig van Beethoven, Symphony No. 5. Skidmore College Orchestra (Musopen)', gesto: 'Le onde morbide', tratti: 2, passo: 0.38 };
+export const YOUTUBE = { 'suona it': ['muto', 'beethoven-orchestra'], 'impara it': ['titolo', 'beethoven-impara'], 'impara en': ['titolo', 'beethoven-learn'] };
 export const VIDEOS = { impara: '1-impara-e-allenati', suona: '2-con-l-orchestra' };
 /** Tutti i video: [tipo, lingua, nome del file]. */
 export const FILM = [...Object.entries(VIDEOS).map(([k, f]) => [k, 'it', f]), ['impara', 'en', '1-learn-and-practice'], ['suona', 'en', '2-with-the-orchestra']];

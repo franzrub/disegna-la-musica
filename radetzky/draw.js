@@ -380,16 +380,20 @@ function applauso(ctx, x, y, s, t, color) {
   const k = (t % 0.59) / 0.59;
   mani(ctx, x, y, s, Math.sin(Math.PI * k), color, clamp(1 - k / 0.6));
 }
+/** Nome del brano nei video: una scritta, oppure {it, en}; senza lingua si vedono tutte e due, una per riga. */
+const nomi = (nome, lang) => typeof nome === 'string' ? [nome] : lang ? [nome[lang]] : [nome.it, nome.en];
 /** Apertura senza parole (5 s): il nome del brano in alto e un bambino che fa vedere che cosa fare.
- *  Prima, di spalle, segue in aria la linea che si colora; poi si gira e batte le mani insieme ai pallini. */
+ *  Prima, di spalle, segue in aria la linea che si colora; poi si gira e batte le mani insieme ai pallini
+ *  oppure, nei brani senza battito di mani (film.gesto), di fronte disegna il gesto piu' facile del brano. */
 function apertura(ctx, w, h, local, film) {
   const m = Math.min(w, h);
-  words(ctx, [film.nome], w / 2, h * 0.15, m * 0.22, [BLU], w * 0.9);
+  const righe = nomi(film.nome);
+  words(ctx, righe, w / 2, h * (righe.length > 1 ? 0.13 : 0.15), m * (righe.length > 1 ? 0.125 : 0.22), [BLU], w * 0.9);
   words(ctx, [film.autore], w / 2, h * 0.305, m * 0.085, [ROSSO], w * 0.9);
   ctx.save();
   ctx.translate(w / 2 - 960 * h / 1080, 0); ctx.scale(h / 1080, h / 1080);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (local < GIRO) diSpalle(ctx, local); else diFronte(ctx, local, film.battiti);
+  if (local < GIRO) diSpalle(ctx, local); else if (film.gesto) diFronteGesto(ctx, local, film); else diFronte(ctx, local, film.battiti);
   ctx.restore();
 }
 /** Secondo in cui il bambino si gira: un taglio secco. */
@@ -413,9 +417,20 @@ function braccio(ctx, ...punti) {
 function diSpalle(ctx, t) {
   // la linea, larga mezzo schermo, sta lontana: il dito la segue da sotto e non la tocca mai
   const via = measure(Array.from({ length: 101 }, (_, i) => [500 + 920 * i / 100, 485 - 52 * Math.sin(i / 100 * Math.PI * 2)]));
-  const k = ease((t - 0.5) / (GIRO - 0.6)), punto = pointAt(via, k), su = ease(t / 0.5);
+  segue(ctx, via, ease((t - 0.5) / (GIRO - 0.6)), ease(t / 0.5), BLU, false);
+}
+/** Di fronte: il gesto piu' facile del brano, disegnato in aria a tempo con i quattro tocchi (film.battiti). */
+function diFronteGesto(ctx, t, film) {
+  const punti = SCREENS.find(s => s.name === film.gesto).strokes.slice(0, film.tratti).flatMap(k => k.path);
+  const xs = punti.map(p => p[0]), ys = punti.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const via = measure(punti.map(([x, y]) => [460 + 1080 * (x - x0) / (Math.max(...xs) - x0), 420 + 175 * (y - y0) / (Math.max(...ys) - y0)]));
+  segue(ctx, via, clamp((t - film.battiti[0]) / film.dura), 1, SCREENS.find(s => s.name === film.gesto).color, true);
+}
+/** Il bambino segue la linea: di spalle (la nuca) o di fronte (il viso). su = il braccio si alza, da 0 a 1. */
+function segue(ctx, via, k, su, colore, davanti) {
+  const punto = pointAt(via, k);
   trace(ctx, via, 1); ctx.strokeStyle = '#ada28c'; ctx.lineWidth = 56; ctx.stroke();
-  crayon(ctx, via, k, BLU, 56);
+  crayon(ctx, via, k, colore, 56);
   glow(ctx, punto, 62);
   const S = 220, ang = 0.15 + 0.25 * k, c = Math.cos(ang), s = Math.sin(ang), qx = 44 * S / 270, qy = 241 * S / 270;
   const meta = [punto[0] + qx * c - qy * s, punto[1] + 110 + qx * s + qy * c];
@@ -430,6 +445,7 @@ function diSpalle(ctx, t) {
   ctx.translate(X, 1150); ctx.rotate(piega); ctx.translate(-X, -1150);
   forma(ctx, ROSSO, () => { ctx.moveTo(X - 185, 1180); ctx.quadraticCurveTo(X - 185, 918, X - 85, 908); ctx.lineTo(X + 85, 908); ctx.quadraticCurveTo(X + 185, 918, X + 185, 1180); });
   forma(ctx, '#ffcf9f', () => ctx.rect(X - 37, 860, 74, 58));
+  if (davanti) { ctx.translate(X, 798); ctx.scale(121 / 116, 121 / 116); ctx.translate(-X, -565); testa(ctx, X); ctx.restore(); return; }
   for (const lato of [-1, 1]) forma(ctx, '#ffcf9f', () => ctx.ellipse(X + lato * 117, 818, 21, 30, 0, 0, 7));
   forma(ctx, '#ffcf9f', () => ctx.arc(X, 798, 121, 0, 7));
   forma(ctx, INK, () => { ctx.arc(X, 798, 122, Math.PI * 0.86, Math.PI * 2.14); ctx.quadraticCurveTo(X + 54, 908, X, 892); ctx.quadraticCurveTo(X - 54, 908, X + 122 * Math.cos(Math.PI * 0.86), 798 + 122 * Math.sin(Math.PI * 0.86)); });
@@ -453,13 +469,7 @@ function diFronte(ctx, t, battiti) {
   ctx.translate(X, 1000); ctx.scale(1.08, 1.08); ctx.translate(-X, -1000);
   forma(ctx, ROSSO, () => { ctx.moveTo(X - 158, 952); ctx.quadraticCurveTo(X - 168, 712, X - 70, 702); ctx.lineTo(X + 70, 702); ctx.quadraticCurveTo(X + 168, 712, X + 158, 952); });
   forma(ctx, '#ffcf9f', () => ctx.rect(X - 34, 655, 68, 54));
-  for (const lato of [-1, 1]) forma(ctx, '#ffcf9f', () => ctx.ellipse(X + lato * 114, 580, 20, 28, 0, 0, 7));
-  forma(ctx, '#ffcf9f', () => ctx.arc(X, 565, 116, 0, 7));
-  // capelli: calotta con la frangia
-  forma(ctx, INK, () => { ctx.arc(X, 565, 117, Math.PI * 0.97, Math.PI * 2.03); ctx.quadraticCurveTo(X + 55, 505, X + 10, 510); ctx.quadraticCurveTo(X - 55, 535, X + 117 * Math.cos(Math.PI * 0.97), 565 + 117 * Math.sin(Math.PI * 0.97)); });
-  ctx.fillStyle = INK;
-  for (const lato of [-1, 1]) { ctx.beginPath(); ctx.arc(X + lato * 42, 578, 12, 0, 7); ctx.fill(); }
-  ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(X, 594, 46, Math.PI * 0.22, Math.PI * 0.78); ctx.stroke();
+  testa(ctx, X);
   for (const lato of [-1, 1]) {
     const spalla = [X + lato * 132, 742], polso = [X + lato * (38 + 39 * a), 920];
     braccio(ctx, spalla, gomito(spalla, polso, 116, lato), polso);
@@ -476,6 +486,32 @@ function diFronte(ctx, t, battiti) {
   }
   ctx.restore();
 }
+/** Viso di fronte, con il centro in (X, 565). */
+function testa(ctx, X) {
+  for (const lato of [-1, 1]) forma(ctx, '#ffcf9f', () => ctx.ellipse(X + lato * 114, 580, 20, 28, 0, 0, 7));
+  forma(ctx, '#ffcf9f', () => ctx.arc(X, 565, 116, 0, 7));
+  // capelli: calotta con la frangia
+  forma(ctx, INK, () => { ctx.arc(X, 565, 117, Math.PI * 0.97, Math.PI * 2.03); ctx.quadraticCurveTo(X + 55, 505, X + 10, 510); ctx.quadraticCurveTo(X - 55, 535, X + 117 * Math.cos(Math.PI * 0.97), 565 + 117 * Math.sin(Math.PI * 0.97)); });
+  ctx.fillStyle = INK;
+  for (const lato of [-1, 1]) { ctx.beginPath(); ctx.arc(X + lato * 42, 578, 12, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(X, 594, 46, Math.PI * 0.22, Math.PI * 0.78); ctx.stroke();
+}
+/** Finale dei brani senza battito di mani: il bambino esulta con le due braccia alzate. */
+function evviva(ctx, w, h, t) {
+  const X = 960, su = ease(t / 0.5), dondola = Math.sin(t * 6) * 18;
+  ctx.save();
+  ctx.translate(w / 2 - 960 * h / 1080, 0); ctx.scale(h / 1080, h / 1080);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const lato of [-1, 1]) {
+    const spalla = [X + lato * 132, 742], mano = [X + lato * (170 + 110 * su) + dondola, 850 - 330 * su];
+    braccio(ctx, spalla, gomito(spalla, mano, 190, lato), mano);
+    drawHand(ctx, mano[0] + lato * 22, mano[1] - 135, 170, lato * 0.16);
+  }
+  forma(ctx, ROSSO, () => { ctx.moveTo(X - 158, 930); ctx.quadraticCurveTo(X - 168, 712, X - 70, 702); ctx.lineTo(X + 70, 702); ctx.quadraticCurveTo(X + 168, 712, X + 158, 930); });
+  forma(ctx, '#ffcf9f', () => ctx.rect(X - 34, 655, 68, 54));
+  testa(ctx, X);
+  ctx.restore();
+}
 /** Titolo dei video per imparare: come title(), con il nome del brano e l'autore. */
 function titoloBrano(ctx, w, h, seg, local, T, film) {
   const m = Math.min(w, h), k = ease((local - 0.2) / Math.max(1.4, seg.dur - 1)), lw = m * 0.04;
@@ -485,22 +521,24 @@ function titoloBrano(ctx, w, h, seg, local, T, film) {
   trace(ctx, s, 1); ctx.strokeStyle = P.todo; ctx.lineWidth = lw; ctx.stroke();
   crayon(ctx, s, k, ROSSO, lw);
   words(ctx, [T.titolo.join(' ')], w / 2, h * 0.13, m * 0.1, [ROSSO], w * 0.86);
-  words(ctx, [film.nome], w / 2, h * 0.35, m * 0.25, [BLU], w * 0.9);
+  words(ctx, nomi(film.nome, seg.lang), w / 2, h * 0.35, m * 0.25, [BLU], w * 0.9);
   words(ctx, [film.autore], w / 2, h * 0.54, m * 0.095, [INK], w * 0.9);
   if (k < 1) glow(ctx, pointAt(s, k), lw * 1.3);
 }
 function finale(ctx, w, h, local, film) {
   const m = Math.min(w, h);
   confetti(ctx, w, h, local, true);
-  applauso(ctx, w / 2, h * 0.52, m * 0.36 * (0.6 + 0.4 * ease(local / 0.5)), local, ROSSO);
+  if (film.gesto) evviva(ctx, w, h, local);
+  else applauso(ctx, w / 2, h * 0.52, m * 0.36 * (0.6 + 0.4 * ease(local / 0.5)), local, ROSSO);
   words(ctx, [film.credito], w / 2, h * 0.91, m * 0.038, [INK], w * 0.94);
 }
-/** «Cambia mano!» senza parole: una mano per lato, una freccia passa dalla prima alla seconda. In alto, lontano dal disegno. */
-function cambioMuto(ctx, w, h, k, x, t) {
+/** «Cambia mano!» senza parole: una mano per lato, una freccia passa dalla prima alla seconda. In alto, lontano dal disegno.
+ *  id 'due' (tutte e due le mani): le due mani si accendono e salgono insieme, senza freccia. */
+function cambioMuto(ctx, w, h, id, k, x, t) {
   const m = Math.min(w, h), S = m * 0.21, y = h * 0.15 - (1 - k) * m * 0.32, cambio = ease((x - 0.35) / 0.2);
   ctx.save();
   for (const lato of [-1, 1]) {
-    const px = w / 2 + lato * w * 0.34, viva = lato < 0 ? 1 - cambio : cambio, su = viva * m * 0.008 * (1 + Math.sin(t * 6));
+    const px = w / 2 + lato * w * 0.34, viva = id === 'due' ? 1 : lato < 0 ? 1 - cambio : cambio, su = viva * m * (id === 'due' ? 0.016 : 0.008) * (1 + Math.sin(t * 6));
     ctx.save();
     ctx.beginPath(); ctx.arc(px, y, m * 0.128, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill();
     ctx.strokeStyle = viva > 0.5 ? GIALLO : P.todo; ctx.lineWidth = m * (0.006 + 0.01 * viva); ctx.stroke();
@@ -515,7 +553,7 @@ function cambioMuto(ctx, w, h, k, x, t) {
     return [a + (b - a) * q, h * 0.11 - Math.sin(Math.PI * q) * h * 0.075 - (1 - k) * m * 0.32];
   }));
   const f = ease((x - 0.2) / 0.35);
-  if (f > 0) {
+  if (f > 0 && id !== 'due') {
     const p = pointAt(freccia, f), q = pointAt(freccia, Math.max(0, f - 0.04)), g = Math.atan2(p[1] - q[1], p[0] - q[0]), r = m * 0.05;
     for (const [color, extra] of [[INK, m * 0.012], [ROSSO, 0]]) {
       ctx.strokeStyle = color; ctx.lineWidth = m * 0.022 + extra; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -547,7 +585,7 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   paper(ctx, w, h);
   const film = timeline.film, muto = film?.tipo === 'muto';
-  if (seg.type === 'title') { if (muto) apertura(ctx, w, h, local, film); else if (film) titoloBrano(ctx, w, h, seg, local, T, film); else title(ctx, w, h, seg, local, T); }
+  if (seg.type === 'title') { if (muto) apertura(ctx, w, h, local, film); else if (film) titoloBrano(ctx, w, h, { ...seg, lang: timeline.lang }, local, T, film); else title(ctx, w, h, seg, local, T); }
   else if (muto && seg.type === 'bravi') finale(ctx, w, h, local, film);
   else if (seg.type === 'finger') {
     const size = m * 0.62, k = ease(local / 1.1);
@@ -595,7 +633,7 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
       }
       if (av) {
         const k = ease(Math.min(t - av.t, av.t + av.dur - t) / 0.3), x = (t - av.t) / av.dur;
-        if (muto) cambioMuto(ctx, w, h, k, x, t); else avviso(ctx, w, h, av.id, timeline.lang ?? 'it', k, x, t);
+        if (muto) cambioMuto(ctx, w, h, av.id, k, x, t); else avviso(ctx, w, h, av.id, timeline.lang ?? 'it', k, x, t);
       }
     } else if (!seg.hand) yourTurn(ctx, w, h, t, color);
   }
