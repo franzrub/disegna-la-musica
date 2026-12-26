@@ -59,8 +59,9 @@ export function builder(dur, lang) {
 /** Linea del tempo dei brani con pochi gesti (Grieg, Can can): SCREENS e SONG sono quelli della cartella del brano.
  *  Carlotta parla pochissimo: solo il nome del gesto (detto: disegno -> voce).
  *  I cambi di mano si vedono e non si sentono (cambi: [[secondo della registrazione, avviso]], vedi AVVISI in draw.js).
- *  sfuma: secondi di dissolvenza in fondo al brano intero, per le registrazioni tagliate prima della fine. */
-export function pochiGesti(detto, cambi, { sfuma } = {}) {
+ *  sfuma: secondi di dissolvenza in fondo al brano intero, per le registrazioni tagliate prima della fine.
+ *  youtube: { nome, autore, credito, file }, per i soli video di YouTube (buildTimeline con film); la pagina non lo usa. */
+export function pochiGesti(detto, cambi, { sfuma, youtube } = {}) {
   const PRACTICE_SPEED = 0.75, ORCHESTRA_SPEED = 1;
   const ALLENA = SCREENS.filter(s => s.allena).map(s => s.id);
   /** Un gesto: prima con la mano che guida, poi tocca al bambino. */
@@ -72,10 +73,16 @@ export function pochiGesti(detto, cambi, { sfuma } = {}) {
     // l'avviso compare prima del giro nuovo e resta ancora un momento
     seg.avvisi = cambi.map(([inizio, id]) => ({ id, t: seg.musicAt + (inizio - SONG.from) / speed - AVVISO, dur: AVVISO + 1 }));
   }
-  /** kind: 'intro' | 'practice' | 'orchestra' (pagina), 'impara' | 'suona' (video) */
-  function buildTimeline(kind, dur, { form = ALLENA[0], speed, lang = 'it' } = {}) {
+  /** kind: 'intro' | 'practice' | 'orchestra' (pagina), 'impara' | 'suona' (video)
+   *  film: solo video per YouTube. 'muto' (suona: senza voce e senza parole) o 'titolo' (impara: titolo con il nome del brano). */
+  function buildTimeline(kind, dur, { form = ALLENA[0], speed, lang = 'it', film } = {}) {
     const b = builder(dur, lang);
-    if (kind === 'practice') gesto(b, form, speed ?? PRACTICE_SPEED);
+    if (film === 'muto') {
+      // 2,488 s = titolo parlato italiano meno 30 fotogrammi: da li' in poi i disegni cadono sugli stessi fotogrammi
+      b.scene('title', null, { min: 2.488 });
+      brano(b, dur, lang, ORCHESTRA_SPEED);
+      b.scene('bravi', null, { min: 4 });
+    } else if (kind === 'practice') gesto(b, form, speed ?? PRACTICE_SPEED);
     else if (kind === 'orchestra') { brano(b, dur, lang, speed ?? ORCHESTRA_SPEED); b.scene('bravi', 'bravi', { min: 3 }); }
     else {
       b.scene('title', 'ciao', { min: 2.4 });
@@ -84,7 +91,7 @@ export function pochiGesti(detto, cambi, { sfuma } = {}) {
       else if (kind === 'impara') { for (const id of ALLENA) gesto(b, id, PRACTICE_SPEED); b.scene('bravi', 'bravi', { min: 4 }); }
       else { brano(b, dur, lang, ORCHESTRA_SPEED); b.scene('bravi', 'bravi', { min: 4 }); }
     }
-    return b.done();
+    return film ? { ...b.done(), film: { ...youtube, tipo: film } } : b.done();
   }
   return { PRACTICE_SPEED, ORCHESTRA_SPEED, ALLENA, buildTimeline };
 }

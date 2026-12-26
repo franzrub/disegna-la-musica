@@ -374,6 +374,70 @@ function title(ctx, w, h, seg, local, T) {
   if (k < 1) glow(ctx, pointAt(s, k), lw * 1.3);
 }
 
+// ---- solo video per YouTube (timeline.film): la pagina non passa mai di qui ----
+/** Mani che battono da sole. */
+function applauso(ctx, x, y, s, t, color) {
+  const k = (t % 0.59) / 0.59;
+  mani(ctx, x, y, s, Math.sin(Math.PI * k), color, clamp(1 - k / 0.6));
+}
+/** Apertura senza parole: nome del brano, autore e le mani che battono, tutto visibile dal primo fotogramma. */
+function apertura(ctx, w, h, local, film) {
+  const m = Math.min(w, h);
+  words(ctx, [film.nome], w / 2, h * 0.17, m * 0.25, ['#1877c9'], w * 0.9);
+  words(ctx, [film.autore], w / 2, h * 0.35, m * 0.095, ['#8a3fb5'], w * 0.9);
+  applauso(ctx, w / 2, h * 0.73, m * 0.25, local, '#e2452f');
+}
+/** Titolo dei video per imparare: come title(), con il nome del brano e l'autore. */
+function titoloBrano(ctx, w, h, seg, local, T, film) {
+  const m = Math.min(w, h), k = ease((local - 0.2) / Math.max(1.4, seg.dur - 1)), lw = m * 0.04;
+  const wave = [];
+  for (let i = 0; i <= 90; i++) wave.push([w * (0.1 + 0.8 * i / 90), h * 0.77 - Math.sin(i / 90 * Math.PI * 6) * m * 0.055]);
+  const s = measure(wave);
+  trace(ctx, s, 1); ctx.strokeStyle = P.todo; ctx.lineWidth = lw; ctx.stroke();
+  crayon(ctx, s, k, '#8a3fb5', lw);
+  words(ctx, [T.titolo.join(' ')], w / 2, h * 0.13, m * 0.1, ['#8a3fb5'], w * 0.86);
+  words(ctx, [film.nome], w / 2, h * 0.35, m * 0.25, ['#1877c9'], w * 0.9);
+  words(ctx, [film.autore], w / 2, h * 0.54, m * 0.095, [INK], w * 0.9);
+  if (k < 1) glow(ctx, pointAt(s, k), lw * 1.3);
+}
+function finale(ctx, w, h, local, film) {
+  const m = Math.min(w, h);
+  confetti(ctx, w, h, local, true);
+  applauso(ctx, w / 2, h * 0.52, m * 0.36 * (0.6 + 0.4 * ease(local / 0.5)), local, '#e2452f');
+  words(ctx, [film.credito], w / 2, h * 0.91, m * 0.038, [INK], w * 0.94);
+}
+/** «Cambia mano!» senza parole: una mano per lato, una freccia passa dalla prima alla seconda. In alto, lontano dal disegno. */
+function cambioMuto(ctx, w, h, k, x, t) {
+  const m = Math.min(w, h), S = m * 0.21, y = h * 0.15 - (1 - k) * m * 0.32, cambio = ease((x - 0.35) / 0.2);
+  ctx.save();
+  for (const lato of [-1, 1]) {
+    const px = w / 2 + lato * w * 0.34, viva = lato < 0 ? 1 - cambio : cambio, su = viva * m * 0.008 * (1 + Math.sin(t * 6));
+    ctx.save();
+    ctx.beginPath(); ctx.arc(px, y, m * 0.128, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill();
+    ctx.strokeStyle = viva > 0.5 ? '#f2b705' : P.todo; ctx.lineWidth = m * (0.006 + 0.01 * viva); ctx.stroke();
+    ctx.globalAlpha = 0.25 + 0.75 * viva;
+    ctx.translate(px, y - S * 0.48 - su); ctx.scale(-lato, 1);
+    drawHand(ctx, -S * 0.17, 0, S, 0);
+    ctx.restore();
+  }
+  // la freccia: da sinistra a destra, passando in cima
+  const freccia = measure(Array.from({ length: 41 }, (_, i) => {
+    const q = i / 40, a = w * 0.16 + m * 0.16, b = w * 0.84 - m * 0.16;
+    return [a + (b - a) * q, h * 0.11 - Math.sin(Math.PI * q) * h * 0.075 - (1 - k) * m * 0.32];
+  }));
+  const f = ease((x - 0.2) / 0.35);
+  if (f > 0) {
+    const p = pointAt(freccia, f), q = pointAt(freccia, Math.max(0, f - 0.04)), g = Math.atan2(p[1] - q[1], p[0] - q[0]), r = m * 0.05;
+    for (const [color, extra] of [[INK, m * 0.012], ['#e8780c', 0]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = m * 0.022 + extra; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      trace(ctx, freccia, f); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(p[0] - r * Math.cos(g - 0.65), p[1] - r * Math.sin(g - 0.65)); ctx.lineTo(p[0], p[1]); ctx.lineTo(p[0] - r * Math.cos(g + 0.65), p[1] - r * Math.sin(g + 0.65)); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 export function segmentAt(timeline, t) {
   const s = timeline.segments;
   let i = 0;
@@ -393,7 +457,9 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
   ctx.save();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   paper(ctx, w, h);
-  if (seg.type === 'title') title(ctx, w, h, seg, local, T);
+  const film = timeline.film, muto = film?.tipo === 'muto';
+  if (seg.type === 'title') { if (muto) apertura(ctx, w, h, local, film); else if (film) titoloBrano(ctx, w, h, seg, local, T, film); else title(ctx, w, h, seg, local, T); }
+  else if (muto && seg.type === 'bravi') finale(ctx, w, h, local, film);
   else if (seg.type === 'finger') {
     const size = m * 0.62, k = ease(local / 1.1);
     const x = w / 2 - size * 0.08, y = h * 1.05 + (h * 0.22 - h * 1.05) * k + Math.sin(local * 4) * m * 0.012 * k;
@@ -434,11 +500,14 @@ export function render(ctx, w, h, timeline, t, { dark = false } = {}) {
       if (next && !next.again) { const wait = (next.show - u) / seg.speed; if (wait < PREVIEW) upcoming(ctx, w, h, form + 1, ease((PREVIEW - wait) / 0.3)); }
       const av = seg.avvisi?.find(a => t >= a.t && t < a.t + a.dur);
       // in verticale la targhetta prende tutta la larghezza: le note le lasciano il posto
-      if (!av || w > h) for (let i = 0; i < 4; i++) {
+      if (!av || (w > h && !muto)) for (let i = 0; i < 4; i++) {
         const x = i < 2 ? w * (0.06 + i * 0.07) : w * (0.87 + (i - 2) * 0.07);
         note(ctx, x, h * 0.09 + Math.sin(t * 5 + i * 1.7) * m * 0.018, m * 0.085, P.c(PARTY[i]));
       }
-      if (av) avviso(ctx, w, h, av.id, timeline.lang ?? 'it', ease(Math.min(t - av.t, av.t + av.dur - t) / 0.3), (t - av.t) / av.dur, t);
+      if (av) {
+        const k = ease(Math.min(t - av.t, av.t + av.dur - t) / 0.3), x = (t - av.t) / av.dur;
+        if (muto) cambioMuto(ctx, w, h, k, x, t); else avviso(ctx, w, h, av.id, timeline.lang ?? 'it', k, x, t);
+      }
     } else if (!seg.hand) yourTurn(ctx, w, h, t, color);
   }
   ctx.restore();
