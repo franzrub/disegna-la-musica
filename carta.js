@@ -2,43 +2,42 @@
 import { SCREENS } from './score.js';
 import { strokes } from './draw.js';
 import { PAGINA, NOMI_EN } from './lingue.js';
+import { SITO } from './sito.js';
 
-const SITO = 'https://franzrub.github.io/disegna-la-musica/';
+// Il credito della musica e' quello della pagina (lingue.js della cartella del brano): si scrive in un posto solo.
 const TESTI = {
   it: {
     scheda: 'La mappa della musica', insegnanti: 'Per insegnanti e genitori', gioco: 'Torna al gioco', stampa: 'Stampa',
     colori: 'A colori', daColorare: 'Da colorare', comandi: 'Scegli come stampare', canzoni: 'Schede delle canzoni',
     sotto: 'Beethoven, Sinfonia n. 5. Parti dal pallino e segui le linee con il dito o con un pastello.',
-    credito: 'Musica: Beethoven, Sinfonia n. 5, primo movimento. Skidmore College Orchestra, Musopen, registrazione di pubblico dominio.',
   },
   en: {
     scheda: 'The music map', insegnanti: 'For teachers and parents', gioco: 'Back to the game', stampa: 'Print',
     colori: 'In colour', daColorare: 'To colour in', comandi: 'Choose what to print', canzoni: 'Sheets for each song',
     sotto: 'Beethoven, Symphony No. 5. Start at the dot and follow the lines with a finger or a crayon.',
-    credito: 'Music: Beethoven, Symphony No. 5, first movement. Skidmore College Orchestra, Musopen, public domain recording.',
   },
 };
 // Gli altri brani: un foglio solo, con i disegni da allenare e la strada di tutto il brano (cartella in web/)
 const BRANI = {
   grieg: {
-    it: { nome: 'Grieg, Il re della montagna', credito: "Musica: Grieg, Nell'antro del re della montagna. Registrazione Musopen, pubblico dominio." },
-    en: { nome: 'Grieg, The Mountain King', credito: 'Music: Grieg, In the Hall of the Mountain King. Musopen recording, public domain.' },
+    it: { nome: 'Grieg, Il re della montagna' },
+    en: { nome: 'Grieg, The Mountain King' },
   },
   cancan: {
-    it: { nome: 'Offenbach, Can can', credito: "Musica: Offenbach, Can can (Orfeo all'inferno). Registrazione Musopen, pubblico dominio." },
-    en: { nome: 'Offenbach, Can-can', credito: 'Music: Offenbach, Can-can (Orpheus in the Underworld). Musopen recording, public domain.' },
+    it: { nome: 'Offenbach, Can can' },
+    en: { nome: 'Offenbach, Can-can' },
   },
   toreador: {
-    it: { nome: 'Bizet, Toreador', credito: 'Musica: Bizet, Carmen, preludio (Toreador). Registrazione Musopen, pubblico dominio.' },
-    en: { nome: 'Bizet, Toreador', credito: 'Music: Bizet, Carmen, prelude (Toreador). Musopen recording, public domain.' },
+    it: { nome: 'Bizet, Toreador' },
+    en: { nome: 'Bizet, Toreador' },
   },
   mattino: {
-    it: { nome: 'Grieg, Il mattino', credito: 'Musica: Grieg, Il mattino (Peer Gynt). Registrazione Musopen, pubblico dominio.' },
-    en: { nome: 'Grieg, Morning Mood', credito: 'Music: Grieg, Morning Mood (Peer Gynt). Musopen recording, public domain.' },
+    it: { nome: 'Grieg, Il mattino' },
+    en: { nome: 'Grieg, Morning Mood' },
   },
   radetzky: {
-    it: { nome: 'Strauss, Marcia di Radetzky', credito: "Musica: Strauss, Marcia di Radetzky. The President's Own U.S. Marine Band, pubblico dominio." },
-    en: { nome: 'Strauss, Radetzky March', credito: "Music: Strauss, Radetzky March. The President's Own U.S. Marine Band, public domain." },
+    it: { nome: 'Strauss, Marcia di Radetzky' },
+    en: { nome: 'Strauss, Radetzky March' },
   },
 };
 const STRADA = { it: ['La strada della musica', 'Parti dal pallino e segui le linee con il dito o con un pastello.'], en: ['The path of the music', 'Start at the dot and follow the lines with a finger or a crayon.'] };
@@ -179,7 +178,7 @@ function foglioBrano() {
       ${celle}
       <text x="10" y="227" font-size="5" font-weight="bold">${testo(strada)}</text>
       ${icone}
-      <text x="10" y="283.5" font-size="3">${testo(B.credito)}</text>
+      <text class="credito" x="10" y="283.5" font-size="3">${testo(PAGINA[lang].creditoMusica)}</text>
       <text x="10" y="288" font-size="3">${SITO}${brano}/</text>
     </svg></section>`;
 }
@@ -200,7 +199,7 @@ function mappa() {
       <text x="105" y="26" text-anchor="middle" font-size="3.9">${testo(T.sotto)}</text>`;
     return `<section class="foglio"><svg viewBox="0 0 210 297" role="img" aria-label="${testo(T.scheda)}, ${n + 1}/${fogli.length}" fill="${colorare ? '#000' : '#4a3b2a'}">
       ${titolo}${celle}
-      <text x="10" y="283.5" font-size="2.9">${testo(T.credito)}</text>
+      <text class="credito" x="10" y="283.5" font-size="2.9">${testo(PAGINA[lang].creditoMusica)}</text>
       <text x="10" y="288" font-size="2.9">${SITO}</text>
       <text x="200" y="288" text-anchor="end" font-size="2.9">${n + 1}/${fogli.length}</text>
     </svg></section>`;
